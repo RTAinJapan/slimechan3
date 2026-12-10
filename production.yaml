@@ -1,0 +1,37 @@
+# slimechan3 の本番用起動定義（ビルド済みイメージを ghcr.io から取得する）。
+# リポジトリでビルドして起動する場合は compose.yaml を使う。
+#
+# 同じフォルダに .env を作成してから起動する:
+#   cp .env.sample .env                     # 値を設定（最低限 SCHEDULE_XLSX_URL）
+#   docker compose -f production.yaml up -d # http://localhost:3000
+#
+# リリース zip に同梱されるものは、image がその版のタグに固定されている。
+# 新しい版に更新するときは、新しい版のフォルダに .env をコピーし、そこで
+# 同じコマンドを実行すれば、旧版のコンテナが新版に置き換わる。
+
+# プロジェクト名を固定する。フォルダ名（版ごとに変わる）に依存させると、
+# 更新のたびに別プロジェクト扱いになり、保存データ（volume）が引き継がれず、
+# 旧コンテナもポートを握ったまま残ってしまう。
+name: slimechan3
+
+services:
+  slimechan3:
+    image: ghcr.io/rtainjapan/slimechan3:latest
+    env_file:
+      - .env
+    # コンテナ内の待受ポートは 3000 に固定し、.env の PORT は公開するホスト側の
+    # ポートとして使う。
+    environment:
+      PORT: "3000"
+    ports:
+      - "${PORT:-3000}:3000"
+    # 同 PC（ホスト）で動く NodeCG に host.docker.internal で到達できるようにする。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # 投票〆トグルの状態を再起動・更新後も保持する。
+    volumes:
+      - slimechan3-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  slimechan3-data:

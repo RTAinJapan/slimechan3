@@ -1,12 +1,17 @@
 name: Release
 
-# 次のどちらかで起動し、実行可能構成の zip を GitHub Release に添付する。
+# 次のどちらかで起動し、GitHub Release を作成する。
 # (Actions の Artifact は保持期限で消えるが、Release の添付ファイルは残る)
 #
 # 1. Actions の GUI から「Run workflow」で version (例: 1.0.0) を入力
 #    → 選択したブランチの最新コミットに v1.0.0 タグを作成してリリース
 # 2. ローカルからタグを push
 #    git tag v1.0.0 && git push origin v1.0.0
+#
+# Release に添付するもの:
+# - slimechan3-vX.Y.Z.zip         … standalone 版（展開して start.cmd / start.sh で起動）
+# - slimechan3-docker-vX.Y.Z.zip  … Docker 版（production.yaml と .env.sample のみ）
+# Docker 版が取得するイメージは ghcr.io/<owner>/slimechan3:X.Y.Z として push する。
 on:
   workflow_dispatch:
     inputs:
@@ -20,14 +25,21 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 concurrency:
   group: release-${{ github.event.inputs.version || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  # バージョンの検証とテスト。ここを通るまでイメージの push やリリースはしない。
+  verify:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      image: ${{ steps.version.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
@@ -54,7 +66,7 @@ jobs:
           TAG="v$VERSION"
           # GUI 実行時、既存タグの上書きは事故の元なので拒否する
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && \
-             gh api "repos/${{ github.repository }}/git/ref/tags/$TAG" >/dev/null 2>&1; then
+             gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "::error::タグ $TAG は既に存在します。別のバージョンを指定してください。"
             exit 1
           fi
@@ -63,10 +75,13 @@ jobs:
             *-*) PRERELEASE=true ;;
             *) PRERELEASE=false ;;
           esac
+          # ghcr のイメージ名は小文字である必要がある
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
-          echo "Release $TAG (prerelease=$PRERELEASE)"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (prerelease=$PRERELEASE, image=$IMAGE:$VERSION)"
 
       - uses: actions/setup-node@v4
         with:
@@ -78,29 +93,114 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # standalone 版の zip を作成する。
+  bundle:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: "npm"
+      - run: npm ci
       # バンドルに含まれる package.json にもリリース版を反映する
       - name: Set package version
-        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+        run: npm version "${{ needs.verify.outputs.version }}" --no-git-tag-version --allow-same-version
       - run: npm run build
-
       - name: Assemble and zip bundle
-        id: bundle
         run: |
-          NAME="slimechan3-${{ steps.version.outputs.tag }}"
+          NAME="slimechan3-${{ needs.verify.outputs.tag }}"
           sh scripts/assemble-dist.sh "$NAME"
           # 展開すると slimechan3-vX.Y.Z/ フォルダができる構成にする
           zip -qr "$NAME.zip" "$NAME"
-          echo "zip=$NAME.zip" >> "$GITHUB_OUTPUT"
           ls -lh "$NAME.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-standalone
+          path: slimechan3-${{ needs.verify.outputs.tag }}.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  # コンテナイメージをビルドして ghcr.io に push する。
+  image:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # イメージ内の package.json にもリリース版を反映する
+      - name: Set package version
+        run: npm version "${{ needs.verify.outputs.version }}" --no-git-tag-version --allow-same-version
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Resolve image tags
+        id: tags
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          TAGS="$IMAGE:$VERSION"
+          # latest は正式版のみに付ける（プレリリース版で latest を動かさない）
+          if [ "$PRERELEASE" = "false" ]; then TAGS="$TAGS,$IMAGE:latest"; fi
+          echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.tags.outputs.tags }}
+          # source ラベルでパッケージをこのリポジトリに紐付ける
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.verify.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # 成果物をそろえて GitHub Release を作成する。
+  release:
+    needs: [verify, bundle, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-standalone
+
+      - name: Assemble docker zip
+        env:
+          TAG: ${{ needs.verify.outputs.tag }}
+          IMAGE: ${{ needs.verify.outputs.image }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          NAME="slimechan3-docker-$TAG"
+          mkdir -p "$NAME"
+          # この版のイメージに固定した production.yaml を同梱する
+          sed -E "s|^([[:space:]]*image:[[:space:]]*)ghcr\.io/.*$|\1$IMAGE:$VERSION|" \
+            production.yaml > "$NAME/production.yaml"
+          if ! grep -q "image: $IMAGE:$VERSION\$" "$NAME/production.yaml"; then
+            echo "::error::production.yaml の image をリリース版に置き換えられませんでした"
+            exit 1
+          fi
+          cp .env.sample "$NAME/.env.sample"
+          zip -qr "$NAME.zip" "$NAME"
+          unzip -l "$NAME.zip"
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          ZIP: ${{ steps.bundle.outputs.zip }}
-          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           FLAGS="--title $TAG --generate-notes"
           if [ "$PRERELEASE" = "true" ]; then FLAGS="$FLAGS --prerelease"; fi
           # タグが無い場合 (GUI 実行時) は、このワークフローを実行したコミットに作成される
-          gh release create "$TAG" "$ZIP" --target "${{ github.sha }}" $FLAGS
+          gh release create "$TAG" \
+            "slimechan3-$TAG.zip" \
+            "slimechan3-docker-$TAG.zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" $FLAGS

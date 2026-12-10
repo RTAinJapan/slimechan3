@@ -70,18 +70,32 @@ npm run dev                 # http://localhost:3000
 
 ## Docker での起動
 
+用途に応じて 2 つの定義を使い分ける。どちらも同じフォルダの `.env` を読み込む
+（`.env` はコミットせず、テンプレートとして `.env.sample` をコミットしている）。
+
+| ファイル          | 用途                                                           |
+| ----------------- | -------------------------------------------------------------- |
+| `compose.yaml`    | 開発用。リポジトリのディレクトリでイメージをビルドして起動する |
+| `production.yaml` | 本番用。ビルド済みイメージを `ghcr.io` から取得して起動する    |
+
 ```bash
-cp .env.sample .env   # 値を設定（.env はコミットしない）
-docker compose up -d  # http://localhost:3000
+cp .env.sample .env   # 値を設定
+
+# 開発用（リポジトリでビルド）
+docker compose up -d --build
+
+# 本番用（ghcr.io のイメージを取得）
+docker compose -f production.yaml up -d
 ```
 
-- 環境変数は `.env` から読み込まれる（`env_file`）。`.env` はコミットせず、
-  テンプレートとして `.env.sample` をコミットしている。
+- ブラウザで `http://localhost:3000` を開く。ポートを変える場合は `.env` の
+  `PORT` を変更する（ホスト側の公開ポートになる。コンテナ内は 3000 固定）。
 - 同 PC（ホスト）で動く NodeCG へは `host.docker.internal` で到達する
   （`.env` の `NODECG_URL=http://host.docker.internal:9090`）。compose は
   `host-gateway` を設定済みなので Linux でも解決できる。
+- 投票〆トグルの状態は volume（`slimechan3-data`）に保存され、再起動・更新後も残る。
 - イメージは Next.js の `output: "standalone"` をマルチステージビルドした
-  最小構成。
+  最小構成（linux/amd64）。
 
 ## スクリプト
 
@@ -136,8 +150,18 @@ cd dist && sh start.sh
 
 ## リリース
 
-リリース用ワークフロー（`.github/workflows/release.yml`）が、テスト・ビルド後に
-実行可能構成の zip を作成し、GitHub Release に添付する。起動方法は次の 2 通り。
+リリース用ワークフロー（`.github/workflows/release.yml`）が、テスト後に次を行う。
+
+- コンテナイメージをビルドし、`ghcr.io/rtainjapan/slimechan3:<版>` に push
+  （正式版のみ `latest` タグも更新）
+- GitHub Release を作成し、次の 2 つの zip を添付
+
+| 添付ファイル                   | 中身                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `slimechan3-vX.Y.Z.zip`        | standalone 版。展開して `start.cmd` / `start.sh` で起動                  |
+| `slimechan3-docker-vX.Y.Z.zip` | Docker 版。その版のイメージに固定した `production.yaml` と `.env.sample` |
+
+起動方法は次の 2 通り。
 
 - **GUI から**: Actions → `Release` → `Run workflow` で、ブランチと `version`
   （semver。例: `1.0.0`、プレリリースは `1.1.0-rc.1`）を入力して実行。
@@ -157,6 +181,27 @@ cd dist && sh start.sh
 - リリースノートは前回リリースからの変更（PR / コミット）から自動生成される。
 - GUI の `Run workflow` ボタンは、ワークフローがデフォルトブランチ（main）に
   存在する場合のみ表示される。
+
+### Docker 版の利用と更新
+
+```bash
+# slimechan3-docker-vX.Y.Z.zip を展開したフォルダで
+cp .env.sample .env                      # 初回のみ。値を設定
+docker compose -f production.yaml up -d
+```
+
+新しい版に更新するときは、新しい版のフォルダへ既存の `.env` をコピーし、
+同じコマンドを実行する。`production.yaml` はプロジェクト名を `slimechan3` に
+固定しているため、フォルダが変わっても旧版のコンテナが新版に置き換わり、
+保存データ（volume）も引き継がれる。
+
+### ghcr.io のパッケージの公開設定
+
+ghcr.io のパッケージは、組織リポジトリから初めて push した時点では **非公開
+（private）** になることが多い。非公開のままだと、取得する PC で事前に
+`docker login ghcr.io`（`read:packages` 権限のトークン）が必要になる。
+ログイン不要にする場合は、初回リリース後に GitHub の組織の Packages →
+`slimechan3` → Package settings で公開範囲を Public に変更する。
 
 ## 画面
 

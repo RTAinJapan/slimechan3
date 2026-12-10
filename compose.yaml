@@ -5,6 +5,11 @@ services:
     # 環境変数は .env から読み込む（.env はコミットしない。.env.sample を参照）。
     env_file:
       - .env
+    # コンテナ内の待受ポートは 3000 に固定する。.env の PORT は公開するホスト側の
+    # ポートとして使う（env_file 経由でコンテナに渡ると待受ポートまで変わり、
+    # 下の ports の対応がずれて接続できなくなるため、ここで上書きする）。
+    environment:
+      PORT: "3000"
     ports:
       - "${PORT:-3000}:3000"
     # 同 PC（ホスト）で動く NodeCG に host.docker.internal で到達できるようにする。

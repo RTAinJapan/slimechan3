@@ -1,0 +1,106 @@
+name: Release
+
+# 次のどちらかで起動し、実行可能構成の zip を GitHub Release に添付する。
+# (Actions の Artifact は保持期限で消えるが、Release の添付ファイルは残る)
+#
+# 1. Actions の GUI から「Run workflow」で version (例: 1.0.0) を入力
+#    → 選択したブランチの最新コミットに v1.0.0 タグを作成してリリース
+# 2. ローカルからタグを push
+#    git tag v1.0.0 && git push origin v1.0.0
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "リリースするバージョン (semver。例: 1.0.0 / 1.1.0-rc.1)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve and validate version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            RAW="$INPUT_VERSION"
+          else
+            RAW="$REF_NAME"
+          fi
+          # 先頭の v は有無どちらでも受け付ける
+          VERSION="${RAW#v}"
+          SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if ! printf '%s' "$VERSION" | grep -Eq "$SEMVER"; then
+            echo "::error::'$RAW' は semver 形式ではありません (例: 1.0.0, 1.1.0-rc.1)"
+            exit 1
+          fi
+          TAG="v$VERSION"
+          # GUI 実行時、既存タグの上書きは事故の元なので拒否する
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && \
+             gh api "repos/${{ github.repository }}/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::タグ $TAG は既に存在します。別のバージョンを指定してください。"
+            exit 1
+          fi
+          # 1.1.0-rc.1 のようなプレリリース版は GitHub 上でも Pre-release 扱いにする
+          case "$VERSION" in
+            *-*) PRERELEASE=true ;;
+            *) PRERELEASE=false ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "Release $TAG (prerelease=$PRERELEASE)"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: "npm"
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      # バンドルに含まれる package.json にもリリース版を反映する
+      - name: Set package version
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+      - run: npm run build
+
+      - name: Assemble and zip bundle
+        id: bundle
+        run: |
+          NAME="slimechan3-${{ steps.version.outputs.tag }}"
+          sh scripts/assemble-dist.sh "$NAME"
+          # 展開すると slimechan3-vX.Y.Z/ フォルダができる構成にする
+          zip -qr "$NAME.zip" "$NAME"
+          echo "zip=$NAME.zip" >> "$GITHUB_OUTPUT"
+          ls -lh "$NAME.zip"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          ZIP: ${{ steps.bundle.outputs.zip }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          FLAGS="--title $TAG --generate-notes"
+          if [ "$PRERELEASE" = "true" ]; then FLAGS="$FLAGS --prerelease"; fi
+          # タグが無い場合 (GUI 実行時) は、このワークフローを実行したコミットに作成される
+          gh release create "$TAG" "$ZIP" --target "${{ github.sha }}" $FLAGS

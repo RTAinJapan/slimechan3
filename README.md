@@ -95,12 +95,14 @@ docker compose up -d  # http://localhost:3000
 | `npm run typecheck`               | 型チェック                         |
 | `npm test`                        | Vitest                             |
 
-## 配信 PC での起動（アーティファクト利用）
+## 配信 PC での起動
 
-GitHub Actions の `slimechan3-standalone` アーティファクトは、**展開してそのまま
-実行できる構成**になっている。
+GitHub の **Releases** に添付された `slimechan3-vX.Y.Z.zip`（推奨）、または
+Actions の `slimechan3-standalone` アーティファクトは、**展開してそのまま実行できる構成**
+になっている。Actions のアーティファクトは保持期限で消えるため、本番運用には Release の
+zip を使う。
 
-1. Actions の実行結果から `slimechan3-standalone` をダウンロードし、任意の場所に展開する
+1. Releases から `slimechan3-vX.Y.Z.zip` をダウンロードし、任意の場所に展開する
 2. 展開先で `.env.sample` をコピーして `.env` を作成し、値を設定する（最低限 `SCHEDULE_XLSX_URL`）
 3. 同梱の起動スクリプトで起動し、ブラウザで `http://localhost:3000` を開く
    - Windows: `start.cmd`
@@ -123,15 +125,38 @@ sh start.sh
 
 ### 手元でビルドする場合
 
-`npm run build` 後、以下の構成に組み立てると同じものになる
-（`.next/static` と `public` は **standalone の中に** 配置する必要がある）:
+`npm run build` 後、組み立てスクリプトで同じ構成を作れる
+（`.next/static` と `public` は **standalone の中に** 配置する必要があるため）:
 
 ```bash
-cp -r .next/standalone dist
-cp -r .next/static dist/.next/static
-cp -r public dist/public
-cd dist && node server.js
+npm run build
+sh scripts/assemble-dist.sh dist
+cd dist && sh start.sh
 ```
+
+## リリース
+
+リリース用ワークフロー（`.github/workflows/release.yml`）が、テスト・ビルド後に
+実行可能構成の zip を作成し、GitHub Release に添付する。起動方法は次の 2 通り。
+
+- **GUI から**: Actions → `Release` → `Run workflow` で、ブランチと `version`
+  （semver。例: `1.0.0`、プレリリースは `1.1.0-rc.1`）を入力して実行。
+  選択したブランチの最新コミットに `v1.0.0` タグが作成される。
+- **タグの push で**:
+
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+
+補足:
+
+- バージョンは `v` の有無どちらでも可。semver でない値はエラーで停止する。
+- GUI 実行時に同名タグが既に存在する場合は上書きせずエラーで停止する。
+- `-rc.1` などハイフン付きの版は Pre-release として公開される。
+- リリースノートは前回リリースからの変更（PR / コミット）から自動生成される。
+- GUI の `Run workflow` ボタンは、ワークフローがデフォルトブランチ（main）に
+  存在する場合のみ表示される。
 
 ## 画面
 

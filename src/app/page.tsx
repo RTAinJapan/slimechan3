@@ -19,12 +19,10 @@ import {NextGameBlock} from "@/components/NextGameBlock";
 import {useAppState} from "@/components/Providers";
 import {
 	useBidProgress,
-	useClientConfig,
 	useGames,
 	usePointerLive,
 	useVoteOverrides,
 } from "@/lib/client/hooks";
-import {initSheetWrite, writeVoteClosedToSheet} from "@/lib/client/sheetWrite";
 import {
 	buildLookup,
 	computeTrio,
@@ -134,38 +132,43 @@ export default function Home() {
 	}, [trio]);
 	const {data: bidProgress} = useBidProgress(bidIds);
 
-	// 投票〆の書き戻し設定（GIS OAuth）。読み込めたら GIS を事前ロード。
-	const {data: clientConfig} = useClientConfig();
-	useEffect(() => {
-		if (clientConfig) initSheetWrite(clientConfig);
-	}, [clientConfig]);
-
-	// 投票〆トグル。ローカル即時反映（override 永続）＋スプレッドシートへ書き戻す。
+	// 投票〆トグル。ローカルに即時反映し、サーバーへ送る。サーバーは表示用の状態を
+	// 保存したうえで、スプレッドシートの「投票〆た」セルだけを書き戻す
+	// （サービスアカウント）。書き戻しに失敗した場合のみ警告を出す。
 	const {data: voteOverrides, mutate: mutateOverrides} = useVoteOverrides();
 	const [syncMsg, setSyncMsg] = useState<string | null>(null);
 	const onToggleClose = useCallback(
 		(key: string, closed: boolean) => {
-			// 1) ローカルに即時反映（表示用）＋サーバー永続。
 			void mutateOverrides((cur) => ({...(cur ?? {}), [key]: closed}), {
 				revalidate: false,
 			});
-			void fetch("/api/votes", {
-				method: "POST",
-				headers: {"Content-Type": "application/json"},
-				body: JSON.stringify({key, closed}),
-			}).catch(() => {});
-			// 2) スプレッドシートの「投票〆た」セルだけを書き戻す（外部から確認可能に）。
-			if (clientConfig?.writeEnabled) {
-				writeVoteClosedToSheet(clientConfig, key, closed).catch((e: unknown) =>
+			void (async () => {
+				try {
+					const res = await fetch("/api/votes", {
+						method: "POST",
+						headers: {"Content-Type": "application/json"},
+						body: JSON.stringify({key, closed}),
+					});
+					const body = (await res.json()) as {
+						sync?: "ok" | "disabled" | "error";
+						syncError?: string;
+						error?: string;
+					};
+					if (!res.ok) {
+						setSyncMsg(
+							`投票〆を保存できませんでした: ${body.error ?? res.status}`,
+						);
+					} else if (body.sync === "error") {
+						setSyncMsg(`スプレッドシート書き戻し失敗: ${body.syncError ?? ""}`);
+					}
+				} catch {
 					setSyncMsg(
-						e instanceof Error
-							? `スプレッドシート書き戻し失敗: ${e.message}`
-							: "スプレッドシート書き戻しに失敗しました",
-					),
-				);
-			}
+						"投票〆を保存できませんでした（サーバーに接続できません）",
+					);
+				}
+			})();
 		},
-		[mutateOverrides, clientConfig],
+		[mutateOverrides],
 	);
 
 	return (

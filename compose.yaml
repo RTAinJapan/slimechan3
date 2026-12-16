@@ -19,6 +19,9 @@ services:
     # 投票〆トグルの状態を再起動後も保持する。
     volumes:
       - slimechan3-data:/app/data
+      # 投票〆の書き戻しに使うサービスアカウントの鍵（任意）。
+      # このファイルと同じ場所の secrets/service-account.json を読む。
+      - ./secrets:/app/secrets:ro
     restart: unless-stopped
 
 volumes:

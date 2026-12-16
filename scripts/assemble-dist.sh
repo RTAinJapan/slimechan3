@@ -18,4 +18,7 @@ cp -r .next/static "$OUT/.next/static"
 cp -r public "$OUT/public"
 cp .env.sample "$OUT/.env.sample"
 cp deploy/START.md deploy/start.sh deploy/start.cmd "$OUT/"
+# サービスアカウントの鍵の置き場所（鍵そのものは含めない）
+mkdir -p "$OUT/secrets"
+cp deploy/secrets-README.txt "$OUT/secrets/README.txt"
 chmod +x "$OUT/start.sh"

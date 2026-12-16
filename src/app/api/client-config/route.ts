@@ -1,22 +1,16 @@
 import {NextResponse} from "next/server";
 import {env} from "@/lib/env";
-import type {SheetWriteConfig} from "@/lib/sheets/locate";
+import type {ClientConfig} from "@/lib/sheets/locate";
+import {isSheetWriteEnabled} from "@/lib/sheets/writeback";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// クライアントが投票〆の書き戻し（GIS OAuth）に使う公開設定を返す。
-// client secret 等の秘密情報は含めない。
+// クライアントへ公開設定を返す。サービスアカウントの鍵などの秘密情報は含めない。
 export async function GET() {
-	const config: SheetWriteConfig = {
-		googleClientId: env.googleClientId,
-		spreadsheetId: env.editSpreadsheetId,
-		sheetName: env.votingSheetName,
-		linkHeader: env.votingLinkHeader,
-		runPkHeader: env.votingRunPkHeader,
-		closedHeader: env.votingClosedHeader,
-		writeEnabled: !!(env.googleClientId && env.editSpreadsheetId),
+	const config: ClientConfig = {
 		spreadsheetUrl: env.spreadsheetUrl,
+		sheetWriteEnabled: isSheetWriteEnabled(),
 	};
 	return NextResponse.json(config);
 }

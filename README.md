@@ -50,23 +50,32 @@ npm run dev                 # http://localhost:3000
 - 進捗（説明・目標金額・現在額・受付状態）は Tracker API から ~7 秒間隔で取得し、
   現在/次/次の次のゲームに表示する（開始前に〆ることがあるため次以降も表示）。
 - 「投票〆」チェックは配信席以外からも確認できるよう、**スプレッドシートの
-  「投票〆た」セルへ書き戻す**。配信席 Chrome のログイン済み Google アカウント
-  （編集権限あり）を使い、ブラウザの OAuth(Google Identity Services) で該当
-  **1 セルのみ**を更新する（他セルには触れない）。
+  「投票〆た」セルへ書き戻す**。書き込みは slimechan3 のサーバーが
+  **サービスアカウント**で行い、該当の **1 セルのみ**を更新する（他セルには触れない）。
+  画面をどの URL・ポートで開いても書き戻せ、ブラウザ側の Google ログインも不要。
 - 表示の即時性のためローカルにも override を持つ（`VOTE_OVERRIDE_FILE`、Docker は
   `/app/data`）。シートの「投票〆た」を初期値とし、トグルが優先される。
+- 書き戻しに失敗した場合（共有設定の漏れなど）は画面下に警告を出し、
+  ローカルの状態は保持する。
 
 #### 書き戻しのセットアップ
 
-1. Google Cloud で OAuth クライアント（種別: ウェブ アプリケーション）を作成し、
-   **承認済み JavaScript 生成元**にアプリの配信元（例: `http://localhost:3000`、
-   本番の配信 PC の URL）を登録する。client secret は使わない。
-2. `.env` に `GOOGLE_OAUTH_CLIENT_ID` と編集可能な `EDIT_SPREADSHEET_ID`
-   （公開 xlsx の URL とは別物）を設定する。設定しなければ書き戻しは無効。
-3. 配信席 Chrome を、対象スプレッドシートに編集権限を持つ Google アカウントで
-   ログインしておく（初回のみ同意ダイアログ、以降はサイレント取得）。
-4. 設定（client id / spreadsheet id 等）は `/api/client-config` からランタイムで
-   配信されるため、`.env` の変更だけで反映できる（再ビルド不要）。
+1. Google Cloud のプロジェクトで **Google Sheets API** を有効にする。
+2. **サービスアカウント**を作成し、「鍵」→「鍵を追加」→「新しい鍵を作成」→ JSON で
+   鍵ファイルをダウンロードする。
+3. 対象のスプレッドシートを、サービスアカウントのメールアドレス
+   （`xxx@<project>.iam.gserviceaccount.com`）に **編集者** として共有する。
+4. 鍵ファイルを `secrets/service-account.json` に置き、`.env` に編集可能な
+   `EDIT_SPREADSHEET_ID`（公開 xlsx の URL とは別物）を設定する。
+   両方そろったときだけ書き戻しが有効になる。
+   - standalone 版: 展開したフォルダの `secrets/` に置く
+   - Docker 版: `production.yaml`（開発時は `compose.yaml`）と同じ場所の `secrets/` に置く
+     （コンテナに読み取り専用でマウントされる）
+   - 場所を変える場合は `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`、ファイルを置けない場合は
+     鍵 JSON を 1 行にして `GOOGLE_SERVICE_ACCOUNT_KEY` で直接指定できる
+
+鍵はパスワードと同じ扱いにする。`secrets/` は `.gitignore` と `.dockerignore` に入れてあり、
+リポジトリにもイメージにも含まれない。シートの編集履歴にはサービスアカウント名で記録される。
 
 ## Docker での起動
 

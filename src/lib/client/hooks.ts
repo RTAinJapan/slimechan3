@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import useSWR from "swr";
 import type {BidProgress, GamesData, VoteOverrides} from "@/lib/domain/types";
 import type {Pointer} from "@/lib/nodecg/types";
-import type {SheetWriteConfig} from "@/lib/sheets/locate";
+import type {ClientConfig} from "@/lib/sheets/locate";
 
 const fetcher = async (url: string) => {
 	const res = await fetch(url);
@@ -68,8 +68,8 @@ export const useVoteOverrides = () =>
 		revalidateOnFocus: false,
 	});
 
-// 投票〆のシート書き戻し設定（ランタイム配信）。
+// クライアント向けの公開設定（ランタイム配信）。
 export const useClientConfig = () =>
-	useSWR<SheetWriteConfig>("/api/client-config", fetcher, {
+	useSWR<ClientConfig>("/api/client-config", fetcher, {
 		revalidateOnFocus: false,
 	});

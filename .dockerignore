@@ -16,3 +16,6 @@ coverage
 Dockerfile
 .dockerignore
 compose.yaml
+production.yaml
+# サービスアカウントの鍵をイメージに焼き込まない（実行時にマウントする）
+secrets

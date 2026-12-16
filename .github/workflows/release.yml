@@ -188,6 +188,9 @@ jobs:
             exit 1
           fi
           cp .env.sample "$NAME/.env.sample"
+          # サービスアカウントの鍵の置き場所（production.yaml がマウントする）
+          mkdir -p "$NAME/secrets"
+          cp deploy/secrets-README.txt "$NAME/secrets/README.txt"
           zip -qr "$NAME.zip" "$NAME"
           unzip -l "$NAME.zip"
 

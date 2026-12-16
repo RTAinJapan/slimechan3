@@ -29,10 +29,12 @@ export const env = {
 		process.env.VOTE_OVERRIDE_FILE ??
 		`${process.cwd()}/.data/vote-overrides.json`,
 
-	// 投票〆のスプレッドシート書き戻し（ブラウザの Google ログインを使うクライアント
-	// OAuth）。これらは秘密ではない（client secret は GIS トークンフローで不要）ため、
-	// /api/client-config 経由でクライアントへ配信する。
-	googleClientId: process.env.GOOGLE_OAUTH_CLIENT_ID ?? "",
+	// 投票〆のスプレッドシート書き戻し（サービスアカウントでサーバーから書き込む）。
+	// 鍵はクライアントへは一切渡さない。
+	serviceAccountKeyJson: process.env.GOOGLE_SERVICE_ACCOUNT_KEY || "",
+	serviceAccountKeyFile:
+		process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE ||
+		"secrets/service-account.json",
 	editSpreadsheetId,
 	spreadsheetUrl,
 	votingSheetName: process.env.VOTING_SHEET_NAME ?? "投票",

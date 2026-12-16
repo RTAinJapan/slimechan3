@@ -1,4 +1,4 @@
-// 「投票」シートの行・列を特定する純関数（クライアント/サーバー共用、I/O なし）。
+// 「投票」シートの行・列を特定する純関数（I/O なし）。
 
 export type VoteCellConfig = {
 	linkHeader: string;
@@ -12,16 +12,10 @@ export type VoteCellLocation = {
 	a1Column: string; // A1 列記号
 };
 
-// クライアントへ配信する書き戻し設定。秘密情報は含めない。
-export type SheetWriteConfig = {
-	googleClientId: string;
-	spreadsheetId: string;
-	sheetName: string;
-	linkHeader: string;
-	runPkHeader: string;
-	closedHeader: string;
-	writeEnabled: boolean;
+// クライアントへ配信する公開設定。秘密情報は含めない。
+export type ClientConfig = {
 	spreadsheetUrl: string; // ヘッダの「スプレッドシートを開く」用（無ければ空）
+	sheetWriteEnabled: boolean; // 投票〆のスプレッドシート書き戻しが有効か
 };
 
 // 0-based の列番号を A1 列記号（A, B, ..., Z, AA, ...）に変換する。

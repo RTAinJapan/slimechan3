@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {writeVoteClosedToSheet} from "@/lib/sheets/writeback";
 import {getVoteOverrides, setVoteOverride} from "@/lib/votes/overrides";
 
 export const runtime = "nodejs";
@@ -30,7 +31,11 @@ export async function POST(req: Request) {
 				{status: 400},
 			);
 		}
-		return NextResponse.json(await setVoteOverride(key, closed));
+		// 表示用のローカル状態を先に保存し、続けてスプレッドシートの該当セルへ書き戻す。
+		// 書き戻しに失敗してもローカル状態は保持し、結果を sync で返す。
+		const overrides = await setVoteOverride(key, closed);
+		const result = await writeVoteClosedToSheet(key, closed);
+		return NextResponse.json({overrides, ...result});
 	} catch (e) {
 		return NextResponse.json(
 			{error: e instanceof Error ? e.message : "unknown error"},

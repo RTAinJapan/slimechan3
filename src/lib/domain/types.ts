@@ -23,7 +23,7 @@ export type Voting = {
 	closeTiming?: string; // 〆タイミング
 };
 
-// Tracker API (type=bid) から得る投票項目の進捗。
+// Tracker API v2（/api/v2/bids/<id>/tree/）から得る投票項目の進捗。
 export type BidProgress = {
 	bidId: number;
 	name?: string;

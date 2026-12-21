@@ -1,6 +1,6 @@
 {
 	"name": "slimechan3",
-	"version": "0.1.0",
+	"version": "0.1.2",
 	"private": true,
 	"description": "RTA in Japan の配信席で、今/次/次の次のゲーム情報を一画面に集約表示するビューア",
 	"scripts": {

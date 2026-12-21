@@ -1,0 +1,23 @@
+{
+	"type": "bid",
+	"id": 3165,
+	"bid_type": "challenge",
+	"name": "隠しステージ",
+	"full_name": "星のカービィ Wii デラックス -- 隠しステージ",
+	"event": 12,
+	"speedrun": 1076,
+	"state": "CLOSED",
+	"description": "目標額達成で、完走後に隠しステージのHAL部屋へ行きます。",
+	"shortdescription": "目標額達成で、完走後に隠しステージのHAL部屋へ行きます。",
+	"estimate": null,
+	"close_at": null,
+	"post_run": false,
+	"goal": 100000.0,
+	"total": 100825.0,
+	"count": 48,
+	"repeat": null,
+	"chain": false,
+	"istarget": true,
+	"revealedtime": "2025-12-21T08:51:02+09:00",
+	"tags": []
+}

@@ -42,6 +42,18 @@ export const startTiming = (
 	return diff < 0 ? `${formatMinutes(-diff)}遅れ` : "予定時刻";
 };
 
+// 時刻の書かれていない進行（MSF 動画など）: 続くゲームの開始予定までの猶予。
+export const deadlineTiming = (
+	nextGame: Pick<Game, "date" | "time">,
+	nowMs: number,
+): string | null => {
+	const start = parseScheduleDateTime(nextGame.date, nextGame.time);
+	const diff = start && minutesUntil(start.getTime(), nowMs);
+	if (diff === null) return null;
+	if (diff > 0) return `あと${formatMinutes(diff)}`;
+	return diff < 0 ? `${formatMinutes(-diff)}超過` : "開始予定時刻";
+};
+
 // 終了予定の実時刻（開始予定 + EST）。
 export const endTimeMs = (game: Game): number | null => {
 	const start = parseScheduleDateTime(game.date, game.time);

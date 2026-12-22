@@ -40,7 +40,7 @@ const People = ({people}: {people: Commentator[]}) => (
 );
 
 // 1 ゲーム分の手元資料。見出し列と内容列の 2 列にそろえ、枠は使わない。
-// 並びは使う順: 事前の注意（メモ）→ タイマー → 投票 → 連絡先。
+// 並びは タイマー → 投票 → 走者/解説 → メモ。
 export const GameSheet = ({
 	game,
 	primary = false,
@@ -50,7 +50,7 @@ export const GameSheet = ({
 	primary?: boolean; // 現在のゲーム。大きく、タイマータイミングも表示する
 	voting: Omit<VotingProps, "votings">;
 }) => {
-	const {memo, timerTiming: timer} = game;
+	const {memos, timerTiming: timer} = game;
 	const rows: {label: string; content: ReactNode}[] = [];
 	const missing: string[] = [];
 	const add = (label: string, present: boolean, content: ReactNode) => {
@@ -58,20 +58,6 @@ export const GameSheet = ({
 		else missing.push(label);
 	};
 
-	add(
-		"メモ",
-		!!(memo?.content || memo?.owner),
-		<>
-			{memo?.content && (
-				<Typography sx={{whiteSpace: "pre-wrap"}}>{memo.content}</Typography>
-			)}
-			{memo?.owner && (
-				<Typography variant='body2' color='text.secondary'>
-					担当は{memo.owner}
-				</Typography>
-			)}
-		</>,
-	);
 	if (primary) {
 		// 配信席がその瞬間に操作するための情報なので、資料の中で最も大きくする。
 		const cue = (text?: string) => (
@@ -115,6 +101,26 @@ export const GameSheet = ({
 		"解説",
 		game.commentators.length > 0,
 		<People people={game.commentators} />,
+	);
+
+	// メモは長さがまちまちなので最後に置き、ほかの項目を画面外へ押し出さないようにする。
+	add(
+		"メモ",
+		memos.length > 0,
+		<Stack spacing={1.5}>
+			{memos.map((memo, i) => (
+				// 1 行を 40 字程度に抑え、長いメモでも行を見失わないようにする。
+				<Box key={i} sx={{maxWidth: "42em"}}>
+					{/* 自分宛てかを先に判断できるよう、担当を先頭に置く。 */}
+					{memo.owner && <Typography fontWeight={700}>{memo.owner}</Typography>}
+					{memo.content && (
+						<Typography sx={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>
+							{memo.content}
+						</Typography>
+					)}
+				</Box>
+			))}
+		</Stack>,
 	);
 
 	const facts = [

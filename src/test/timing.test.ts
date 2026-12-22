@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+	deadlineTiming,
 	endTiming,
 	formatMinutes,
 	parseEstMs,
@@ -17,6 +18,7 @@ const game: Game = {
 	runners: [],
 	commentators: [],
 	votings: [],
+	memos: [],
 	precedingEvents: [],
 	...step,
 };
@@ -46,6 +48,11 @@ describe("timing", () => {
 		expect(endTiming(game, at("10:22:00"))).toBe("残り48分");
 		expect(endTiming(game, at("11:15:00"))).toBe("5分超過");
 		expect(endTiming({...game, est: undefined}, at("10:22:00"))).toBeNull();
+	});
+
+	it("時刻の無い進行は、続くゲームの開始予定までの猶予を表す", () => {
+		expect(deadlineTiming(game, at("09:52:00"))).toBe("あと8分");
+		expect(deadlineTiming(game, at("10:03:00"))).toBe("3分超過");
 	});
 
 	it("時刻未取得・別日の予定では何も出さない", () => {

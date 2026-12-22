@@ -10,6 +10,7 @@ const mk = (pk: number, events: string[] = []): Game => ({
 	runners: [],
 	commentators: [],
 	votings: [],
+	memos: [],
 	precedingEvents: events.map((title) => ({title})),
 });
 

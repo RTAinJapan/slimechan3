@@ -6,7 +6,12 @@ import Typography from "@mui/material/Typography";
 import {useRef} from "react";
 import {formatClock} from "@/lib/client/format";
 import type {FlowSegment} from "@/lib/domain/flow";
-import {endTimeMs, endTiming, startTiming} from "@/lib/domain/timing";
+import {
+	deadlineTiming,
+	endTimeMs,
+	endTiming,
+	startTiming,
+} from "@/lib/domain/timing";
 import type {VoteOverrides} from "@/lib/domain/types";
 import {countOpenVotes} from "@/lib/domain/votes";
 import {NUMERIC_FONT} from "@/lib/theme";
@@ -62,17 +67,25 @@ export const FlowList = ({
 	onToggle: (keys: string[], done: boolean) => void;
 }) => {
 	const rows: Row[] = flow.flatMap((segment, i) => {
+		const {game, gameRank} = segment;
 		const out: Row[] = segment.events.map(({key, event, rank}) => ({
 			key,
 			eventKey: key,
 			title: event.title,
 			time: event.time,
 			rank,
-			timing: startTiming(event, nowMs),
-			timeNote: event.time && `${event.time} 開始予定`,
+			// 時刻の無い進行は多い。続くゲームの開始予定を締切として示す。
+			...(event.time || !game?.time
+				? {
+						timing: startTiming(event, nowMs),
+						timeNote: event.time && `${event.time} 開始予定`,
+					}
+				: {
+						timing: rank === 0 ? deadlineTiming(game, nowMs) : null,
+						timeNote: `${game.time} に次のゲームの開始予定`,
+					}),
 			openVotes: 0,
 		}));
-		const {game, gameRank} = segment;
 		if (game && gameRank !== undefined) {
 			const end = endTimeMs(game);
 			const isRunning = running && i === 0 && gameRank === 0;

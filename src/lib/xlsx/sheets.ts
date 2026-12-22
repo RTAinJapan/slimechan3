@@ -159,6 +159,7 @@ export const parseScheduleSheet = (
 			runners,
 			commentators,
 			votings: [],
+			memos: [],
 			precedingEvents: pendingEvents,
 		});
 		pendingEvents = [];
@@ -206,6 +207,7 @@ export const parseBackupSheet = (rows: RawRow[]): Game[] => {
 			runners,
 			commentators: [],
 			votings: [],
+			memos: [],
 			precedingEvents: [],
 			isBackup: true,
 		});
@@ -249,8 +251,9 @@ export const parseVotingSheet = (rows: RawRow[]): Map<number, Voting[]> => {
 };
 
 // --- ゲームごとのメモ（ゲーム名で join）---
-export const parseGameMemoSheet = (rows: RawRow[]): Map<string, GameMemo> => {
-	const out = new Map<string, GameMemo>();
+// 同じゲームに担当別の行が複数ありうるので、すべて残す。
+export const parseGameMemoSheet = (rows: RawRow[]): Map<string, GameMemo[]> => {
+	const out = new Map<string, GameMemo[]>();
 	if (rows.length < 2) return out;
 	const map = headerMap(rows);
 	for (let r = 1; r < rows.length; r++) {
@@ -258,10 +261,15 @@ export const parseGameMemoSheet = (rows: RawRow[]): Map<string, GameMemo> => {
 		const game = cell(row, map, "ゲーム");
 		if (!game) continue;
 		const memo: GameMemo = {
-			owner: cell(row, map, "担当"),
+			// 1 セルに改行で複数の担当が書かれることがある。
+			owner: cell(row, map, "担当")
+				?.split(/\s*\n\s*/)
+				.join("、"),
 			content: cell(row, map, "内容"),
 		};
-		if (memo.owner || memo.content) out.set(game, memo);
+		if (memo.owner || memo.content) {
+			out.set(game, [...(out.get(game) ?? []), memo]);
+		}
 	}
 	return out;
 };

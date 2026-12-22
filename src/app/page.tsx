@@ -58,7 +58,14 @@ export default function Home() {
 	);
 
 	// 優先順位: NodeCG（接続中）> 手動選択 > 時刻推定。
-	const nodecgPk = online ? (pointer?.currentPk ?? null) : null;
+	// NodeCG のゲームがシートに無いときは、画面を空にせず次の手段で表示を続ける。
+	const pointedPk = online ? (pointer?.currentPk ?? null) : null;
+	const nodecgPk =
+		pointedPk !== null && lookup.has(pointedPk) ? pointedPk : null;
+	const missingPk =
+		pointedPk !== null && nodecgPk === null && list.length > 0
+			? pointedPk
+			: null;
 	const currentPk = nodecgPk ?? manualPk ?? estimatedPk ?? null;
 
 	const trio = useMemo(
@@ -185,6 +192,12 @@ export default function Home() {
 					{games?.stale && (
 						<Alert severity='warning' sx={{py: 0}}>
 							スプレッドシートを更新できず、前回取得した内容を表示しています。
+						</Alert>
+					)}
+					{missingPk !== null && (
+						<Alert severity='warning' sx={{py: 0}}>
+							NodeCG の現在のゲーム（pk {missingPk}
+							）がスプレッドシートにありません。
 						</Alert>
 					)}
 					{showManual && list.length > 0 && (

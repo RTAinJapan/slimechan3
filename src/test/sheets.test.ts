@@ -107,7 +107,29 @@ describe("parseVotingSheet", () => {
 describe("parseGameMemoSheet", () => {
 	it("ゲーム名でマップ化する", () => {
 		const memo = parseGameMemoSheet(raw[SHEET.memo] ?? []);
-		expect(memo.get("Alpha Quest")).toMatchObject({owner: "セットアップ"});
+		expect(memo.get("Alpha Quest")).toMatchObject([{owner: "セットアップ"}]);
+	});
+
+	it("同じゲームの担当別の行をすべて残す", () => {
+		const memo = parseGameMemoSheet([
+			["ゲーム", "担当", "内容"],
+			["A", "セットアップ", "機材の要望"],
+			["B", "オーディオ", "音量"],
+			["A", "配信管理", "達成したらカテゴリ名を変更"],
+			["A", null, null],
+		]);
+		expect(memo.get("A")).toEqual([
+			{owner: "セットアップ", content: "機材の要望"},
+			{owner: "配信管理", content: "達成したらカテゴリ名を変更"},
+		]);
+	});
+
+	it("1 セルに改行で並ぶ複数の担当を区切る", () => {
+		const memo = parseGameMemoSheet([
+			["ゲーム", "担当", "内容"],
+			["A", "\nセットアップ\n配信管理", "x"],
+		]);
+		expect(memo.get("A")?.[0]?.owner).toBe("セットアップ、配信管理");
 	});
 });
 

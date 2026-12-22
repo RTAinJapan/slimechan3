@@ -13,6 +13,7 @@ const game: Game = {
 		{key: "bid:2", closed: false},
 		{key: "bid:3"},
 	],
+	memos: [],
 	precedingEvents: [],
 };
 

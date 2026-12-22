@@ -69,7 +69,7 @@ export const joinGames = (
 		})),
 		commentators: mergeCommentators(game.commentators, commentary.get(game.pk)),
 		votings: voting.get(game.pk) ?? [],
-		memo: memo.get(game.title),
+		memos: memo.get(game.title) ?? [],
 		timerTiming: timer.get(game.pk),
 	});
 

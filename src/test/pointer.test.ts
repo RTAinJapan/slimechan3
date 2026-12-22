@@ -22,6 +22,7 @@ const mk = (
 	runners: [],
 	commentators: [],
 	votings: [],
+	memos: [],
 	precedingEvents: [],
 });
 

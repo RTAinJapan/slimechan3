@@ -17,6 +17,8 @@
 	"dependencies": {
 		"@emotion/react": "^11.14.0",
 		"@emotion/styled": "^11.14.0",
+		"@fontsource/b612": "^5.3.1",
+		"@fontsource/biz-udpgothic": "^5.3.1",
 		"@mui/icons-material": "^7.0.0",
 		"@mui/material": "^7.0.0",
 		"@mui/material-nextjs": "^7.0.0",

@@ -10,9 +10,9 @@ import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import {Fragment, useCallback, useMemo, useState} from "react";
-import {EventsCard} from "@/components/flow/EventsCard";
-import {GameCard} from "@/components/flow/GameCard";
+import {useCallback, useMemo, useState} from "react";
+import {FlowList} from "@/components/flow/FlowList";
+import {GameSheet} from "@/components/flow/GameSheet";
 import {ManualGamePicker} from "@/components/ManualGamePicker";
 import {MenuBar} from "@/components/MenuBar";
 import {useAppState} from "@/components/Providers";
@@ -70,10 +70,6 @@ export default function Home() {
 	const showManual = nodecgPk === null;
 	const fallback =
 		manualPk !== null ? "manual" : estimatedPk !== null ? "estimate" : "none";
-	const warning = trio.currentNotInSchedule
-		? "このゲームは schedule に存在しません（バックアップの可能性）。"
-		: undefined;
-
 	// 手動選択の前/次の矢印。現在位置を基準に games を 1 つずつ移動する。
 	const currentIndex = useMemo(
 		() => list.findIndex((g) => g.pk === currentPk),
@@ -98,7 +94,9 @@ export default function Home() {
 		() => buildFlow(trio, trailingEvents ?? [], done),
 		[trio, trailingEvents, done],
 	);
-	const [primary, ...upcoming] = flow;
+	const [currentSheet, ...nextSheets] = flow
+		.map((segment) => segment.game)
+		.filter((g) => g !== undefined);
 
 	// 今/次/次の次の投票項目の bid 進捗をまとめて取得する。
 	const bidIds = useMemo(() => {
@@ -156,14 +154,6 @@ export default function Home() {
 		overrides: voteOverrides,
 		onToggleClose,
 	};
-	const columnSx = {
-		minWidth: 0,
-		minHeight: 0,
-		overflowY: {md: "auto"},
-		display: "flex",
-		flexDirection: "column",
-		gap: 1.5,
-	} as const;
 	const showStatus = !!error || !!games?.stale || (showManual && !!list.length);
 
 	return (
@@ -185,16 +175,16 @@ export default function Home() {
 					alignItems='center'
 					flexWrap='wrap'
 					useFlexGap
-					sx={{px: 2, pt: 1.5}}
+					sx={{px: 2, py: 1, borderBottom: 1, borderColor: "divider"}}
 				>
 					{error && (
 						<Alert severity='error' sx={{py: 0}}>
-							スプレッドシートを取得できません。
+							スプレッドシートを取得できません。シートの共有設定とネット接続を確認してください。
 						</Alert>
 					)}
 					{games?.stale && (
 						<Alert severity='warning' sx={{py: 0}}>
-							データ更新が停止しています（直近のキャッシュを表示中）。
+							スプレッドシートを更新できず、前回取得した内容を表示しています。
 						</Alert>
 					)}
 					{showManual && list.length > 0 && (
@@ -240,16 +230,16 @@ export default function Home() {
 
 			{isLoading && <LinearProgress />}
 
-			{games && !primary && (
+			{games && !currentSheet && (
 				<Alert severity='info' sx={{m: 2}}>
 					表示できるゲームがありません。スプレッドシートの schedule
-					を確認してください。
+					にゲームが入っているか確認してください。
 				</Alert>
 			)}
 
-			{/* 時間は「左列を上から下 → 右列を上から下」に流れる。
-			    「済んだ」にしてもカードは動かさず、「今」の強調だけが先へ移る。 */}
-			{primary && (
+			{/* 左 = 進行表（何をするか）、右 = 手元の資料（どうやるか）。
+			    順番は左の 1 本だけを上から下へ読めば分かるようにする。 */}
+			{currentSheet && (
 				<Box
 					sx={{
 						flexGrow: 1,
@@ -257,58 +247,57 @@ export default function Home() {
 						display: "grid",
 						gridTemplateColumns: {
 							xs: "minmax(0, 1fr)",
-							md: "minmax(0, 3fr) minmax(0, 2fr)",
+							md: "minmax(0, 5fr) minmax(0, 7fr)",
 						},
 						gridTemplateRows: {md: "minmax(0, 1fr)"},
-						gap: 2,
-						p: 2,
 					}}
 				>
-					<Box sx={columnSx}>
-						<EventsCard
-							events={primary.events}
+					<Box sx={{overflowY: {md: "auto"}, py: 1.5}}>
+						<FlowList
+							flow={flow}
+							running={!!trio.current}
 							nowMs={nowMs}
-							large
+							overrides={voteOverrides}
 							onToggle={setSteps}
 						/>
-						{primary.game && (
-							<GameCard
-								game={primary.game}
-								rank={primary.gameRank ?? 0}
-								detail='full'
-								nowMs={nowMs}
-								running={!!trio.current && primary.gameRank === 0}
-								warning={warning}
-								voting={voting}
-							/>
+						{trio.currentNotInSchedule && (
+							<Alert severity='warning' sx={{mx: 2, mt: 2}}>
+								schedule に無いゲームです（バックアップの可能性）。
+								次の予定は、NodeCG が schedule
+								のゲームに切り替わると表示されます。
+							</Alert>
 						)}
 					</Box>
 
-					<Box sx={columnSx}>
-						{upcoming.map((segment, i) => (
-							<Fragment key={segment.key}>
-								<EventsCard
-									events={segment.events}
-									nowMs={nowMs}
-									onToggle={setSteps}
-								/>
-								{segment.game && (
-									<GameCard
-										game={segment.game}
-										rank={segment.gameRank ?? 0}
-										detail={i === 0 ? "prep" : "summary"}
-										nowMs={nowMs}
-										voting={voting}
-									/>
-								)}
-							</Fragment>
-						))}
-						{!upcoming.length && (
-							<Typography color='text.secondary' sx={{p: 2}}>
-								{trio.currentNotInSchedule
-									? "schedule に無いゲームのため、次の予定を特定できません。"
-									: "この後の予定はありません。"}
-							</Typography>
+					<Box
+						sx={{
+							overflowY: {md: "auto"},
+							bgcolor: "background.paper",
+							px: 3,
+							py: 2.5,
+						}}
+					>
+						<GameSheet game={currentSheet} primary voting={voting} />
+						{nextSheets.length > 0 && (
+							<Box
+								sx={{
+									display: "grid",
+									gridTemplateColumns: {
+										xs: "minmax(0, 1fr)",
+										lg: "repeat(2, minmax(0, 1fr))",
+									},
+									columnGap: 5,
+									rowGap: 3,
+									mt: 3,
+									pt: 2.5,
+									borderTop: 1,
+									borderColor: "divider",
+								}}
+							>
+								{nextSheets.map((game) => (
+									<GameSheet key={game.pk} game={game} voting={voting} />
+								))}
+							</Box>
 						)}
 					</Box>
 				</Box>

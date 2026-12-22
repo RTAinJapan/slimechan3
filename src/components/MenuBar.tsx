@@ -17,6 +17,7 @@ import Link from "next/link";
 import {useAppState, useThemeMode} from "@/components/Providers";
 import {formatClock, formatTime} from "@/lib/client/format";
 import {useClientConfig, useGames, useNow} from "@/lib/client/hooks";
+import {NUMERIC_FONT} from "@/lib/theme";
 
 type Props = {
 	online?: boolean; // NodeCG の接続状態。undefined は確認中（何も出さない）
@@ -60,7 +61,7 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 							mr: 2,
 							fontSize: "1.5rem",
 							fontWeight: 700,
-							fontVariantNumeric: "tabular-nums",
+							fontFamily: NUMERIC_FONT,
 						}}
 					>
 						{formatClock(nowMs)}
@@ -78,19 +79,17 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 					label='NodeCG連動'
 				/>
 
-				{linked && online !== undefined && (
-					<Chip
-						size='small'
-						// 色を付けるのは異常（未接続）のときだけ。
-						color={online ? "default" : "warning"}
-						variant={online ? "outlined" : "filled"}
-						label={online ? "NodeCG接続中" : "NodeCG未接続"}
-					/>
+				{/* 色を付けるのは異常（未接続）のときだけ。 */}
+				{linked && online === true && (
+					<Typography variant='body2'>接続中</Typography>
+				)}
+				{linked && online === false && (
+					<Chip size='small' color='warning' label='NodeCG未接続' />
 				)}
 
 				{games?.fetchedAt && (
-					<Typography variant='caption' color='text.secondary' sx={{ml: 1}}>
-						シート取得時刻 {formatTime(games.fetchedAt)}
+					<Typography variant='body2' color='text.secondary' sx={{ml: 1}}>
+						シートは {formatTime(games.fetchedAt)} 時点
 					</Typography>
 				)}
 

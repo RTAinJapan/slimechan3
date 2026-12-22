@@ -1,10 +1,8 @@
-// 予定時刻を「あと N 分」のような相対表現にする純関数。
+// 予定時刻を「N 分後 / N 分遅れ」のような相対表現にする純関数。
 // 時計と予定の引き算を頭の中でさせないためのもの。
 
 import {parseScheduleDateTime} from "./pointer";
-import type {Game} from "./types";
-
-export type Timing = {text: string; late: boolean};
+import type {Game, ScheduleEvent} from "./types";
 
 const MINUTE_MS = 60_000;
 // これ以上離れた予定（別日のデータなど）は相対表現にしても役に立たない。
@@ -24,34 +22,38 @@ export const formatMinutes = (min: number): string => {
 	return m === 0 ? `${h}時間` : `${h}時間${m}分`;
 };
 
-const relative = (
-	targetMs: number,
-	nowMs: number,
-	label: string,
-): Timing | null => {
-	// 残りは切り上げ、超過は切り捨て（予定時刻から 1 分間は「ちょうど」扱い）。
+// 残り（正）・超過（負）の分。nowMs=0 は時刻未取得。
+// 残りは切り上げ、超過は切り捨て（予定時刻から 1 分間は 0 になる）。
+const minutesUntil = (targetMs: number, nowMs: number): number | null => {
+	if (!nowMs) return null;
 	const diff = Math.ceil((targetMs - nowMs) / MINUTE_MS);
-	if (Math.abs(diff) > MAX_RELATIVE_MIN) return null;
-	if (diff > 0)
-		return {text: `${label}まであと${formatMinutes(diff)}`, late: false};
-	if (diff === 0) return {text: `${label}の時刻`, late: false};
-	return {text: `${label}を${formatMinutes(-diff)}超過`, late: true};
+	return Math.abs(diff) > MAX_RELATIVE_MIN ? null : diff;
 };
 
-// 開始予定までの残り（まだ始めていない手順向け）。nowMs=0 は時刻未取得。
+// まだ始めていない手順: 開始予定との差。
 export const startTiming = (
-	step: {date?: string; time?: string},
+	step: Pick<ScheduleEvent, "date" | "time">,
 	nowMs: number,
-): Timing | null => {
+): string | null => {
 	const start = parseScheduleDateTime(step.date, step.time);
-	if (!start || !nowMs) return null;
-	return relative(start.getTime(), nowMs, "開始予定");
+	const diff = start && minutesUntil(start.getTime(), nowMs);
+	if (diff === null) return null;
+	if (diff > 0) return `${formatMinutes(diff)}後`;
+	return diff < 0 ? `${formatMinutes(-diff)}遅れ` : "予定時刻";
 };
 
-// 終了予定（開始予定 + EST）までの残り（進行中のゲーム向け）。
-export const endTiming = (game: Game, nowMs: number): Timing | null => {
+// 終了予定の実時刻（開始予定 + EST）。
+export const endTimeMs = (game: Game): number | null => {
 	const start = parseScheduleDateTime(game.date, game.time);
 	const est = parseEstMs(game.est);
-	if (!start || est === null || !nowMs) return null;
-	return relative(start.getTime() + est, nowMs, "終了予定");
+	return start && est !== null ? start.getTime() + est : null;
+};
+
+// 進行中のゲーム: 終了予定との差。
+export const endTiming = (game: Game, nowMs: number): string | null => {
+	const end = endTimeMs(game);
+	const diff = end === null ? null : minutesUntil(end, nowMs);
+	if (diff === null) return null;
+	if (diff > 0) return `残り${formatMinutes(diff)}`;
+	return diff < 0 ? `${formatMinutes(-diff)}超過` : "終了予定時刻";
 };

@@ -36,22 +36,15 @@ describe("timing", () => {
 		]);
 	});
 
-	it("開始予定までの残り・ちょうど・超過を表す", () => {
-		expect(startTiming(step, at("09:47:30"))?.text).toBe(
-			"開始予定まであと13分",
-		);
-		expect(startTiming(step, at("10:00:30"))).toEqual({
-			text: "開始予定の時刻",
-			late: false,
-		});
-		expect(startTiming(step, at("10:05:00"))).toEqual({
-			text: "開始予定を5分超過",
-			late: true,
-		});
+	it("開始予定までの残り・ちょうど・遅れを表す", () => {
+		expect(startTiming(step, at("09:47:30"))).toBe("13分後");
+		expect(startTiming(step, at("10:00:30"))).toBe("予定時刻");
+		expect(startTiming(step, at("10:05:00"))).toBe("5分遅れ");
 	});
 
 	it("進行中のゲームは EST から終了予定までの残りを表す", () => {
-		expect(endTiming(game, at("10:22:00"))?.text).toBe("終了予定まであと48分");
+		expect(endTiming(game, at("10:22:00"))).toBe("残り48分");
+		expect(endTiming(game, at("11:15:00"))).toBe("5分超過");
 		expect(endTiming({...game, est: undefined}, at("10:22:00"))).toBeNull();
 	});
 

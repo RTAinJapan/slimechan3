@@ -1,5 +1,9 @@
 import type {Metadata, Viewport} from "next";
 import {Providers} from "@/components/Providers";
+import "@fontsource/b612/latin-400.css";
+import "@fontsource/b612/latin-700.css";
+import "@fontsource/biz-udpgothic/400.css";
+import "@fontsource/biz-udpgothic/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -2,13 +2,14 @@
 
 import Box from "@mui/material/Box";
 import Checkbox from "@mui/material/Checkbox";
-import Chip from "@mui/material/Chip";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Link from "@mui/material/Link";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import {formatTime} from "@/lib/client/format";
 import type {BidProgress, VoteOverrides, Voting} from "@/lib/domain/types";
+import {isVoteClosed} from "@/lib/domain/votes";
+import {NUMERIC_FONT} from "@/lib/theme";
 
 const yen = (n?: number) =>
 	typeof n === "number" ? `¥${Math.round(n).toLocaleString()}` : "—";
@@ -19,7 +20,7 @@ const STATE_LABEL: Record<string, string> = {
 	HIDDEN: "非表示",
 };
 
-// 現在の結果。未〆は 1 行 1 選択肢、〆済み・要約では 1 行にまとめる。
+// 現在の結果。未〆は 1 行 1 選択肢、〆済みは 1 行にまとめる。
 const Result = ({
 	progress,
 	inline,
@@ -57,7 +58,7 @@ const Result = ({
 						<Typography
 							variant='body2'
 							fontWeight={isTop(o.total) ? 700 : 400}
-							sx={{fontVariantNumeric: "tabular-nums"}}
+							sx={{fontFamily: NUMERIC_FONT}}
 						>
 							{yen(o.total)}
 						</Typography>
@@ -91,82 +92,57 @@ const VotingItem = ({
 	voting,
 	progress,
 	closed,
-	compact,
 	onToggleClose,
 }: {
 	voting: Voting;
 	progress?: BidProgress;
 	closed: boolean;
-	compact: boolean;
 	onToggleClose?: (key: string, closed: boolean) => void;
 }) => {
 	const description =
 		progress?.description || voting.description || progress?.name;
-	const state = progress?.state
-		? (STATE_LABEL[progress.state] ?? progress.state)
-		: null;
+	// 説明の後ろに添える状態。「公開」は当たり前なので出さず、非公開だけ知らせる。
+	const states = [
+		progress?.state && (STATE_LABEL[progress.state] ?? progress.state),
+		voting.isPublic === false && "非公開",
+	].filter(Boolean);
 
 	return (
-		<Box
-			sx={{
-				display: "flex",
-				alignItems: "flex-start",
-				gap: 2,
-				borderLeft: 4,
-				borderColor: closed ? "divider" : "text.primary",
-				pl: 1.5,
-			}}
-		>
+		<Box sx={{display: "flex", alignItems: "flex-start", gap: 2}}>
 			<Box sx={{flexGrow: 1, minWidth: 0}}>
-				<Stack
-					direction='row'
-					spacing={1}
-					alignItems='center'
-					flexWrap='wrap'
-					useFlexGap
+				<Typography
+					fontWeight={closed ? 400 : 700}
+					color={closed ? "text.secondary" : "text.primary"}
+					sx={{whiteSpace: "pre-wrap"}}
 				>
-					<Typography
-						fontWeight={closed ? 400 : 700}
-						color={closed ? "text.secondary" : "text.primary"}
-						sx={{whiteSpace: "pre-wrap"}}
-					>
-						{description ?? "（説明なし）"}
-					</Typography>
-					{state && <Chip size='small' variant='outlined' label={state} />}
-					{voting.isPublic === false && (
-						<Chip size='small' variant='outlined' label='非公開' />
-					)}
-				</Stack>
+					{description ?? "説明の登録なし"}
+				</Typography>
 				{/* 〆る「きっかけ」。未〆の間は説明と同じ強さで見せる。 */}
 				{voting.closeTiming && (
 					<Typography
-						variant='body2'
 						fontWeight={closed ? 400 : 700}
 						color={closed ? "text.secondary" : "text.primary"}
 					>
-						〆タイミング: {voting.closeTiming}
+						〆は{voting.closeTiming}
 					</Typography>
 				)}
-				<Result progress={progress} inline={closed || compact} />
-				{!compact && (voting.trackerLink || progress?.fetchedAt) && (
-					<Stack direction='row' spacing={1.5} alignItems='baseline'>
-						{voting.trackerLink && (
-							<Link
-								href={voting.trackerLink}
-								target='_blank'
-								rel='noopener'
-								variant='caption'
-							>
-								Tracker を開く
-							</Link>
-						)}
-						{progress?.fetchedAt && (
-							<Typography variant='caption' color='text.secondary'>
-								取得時刻 {formatTime(progress.fetchedAt)}
-							</Typography>
-						)}
-					</Stack>
-				)}
+				<Result progress={progress} inline={closed} />
+				<Typography
+					component='div'
+					variant='body2'
+					color='text.secondary'
+					sx={{display: "flex", flexWrap: "wrap", columnGap: 1.5}}
+				>
+					{states.length > 0 && <span>{states.join("、")}</span>}
+					{progress?.fetchedAt && (
+						<span>{formatTime(progress.fetchedAt)} 時点</span>
+					)}
+					{voting.trackerLink && (
+						<Link href={voting.trackerLink} target='_blank' rel='noopener'>
+							Tracker を開く
+						</Link>
+					)}
+				</Typography>
 			</Box>
 			<FormControlLabel
 				sx={{
@@ -175,7 +151,7 @@ const VotingItem = ({
 					pr: 1.5,
 					border: 1,
 					borderRadius: 1,
-					borderColor: closed ? "divider" : "text.primary",
+					borderColor: closed ? "transparent" : "text.primary",
 				}}
 				control={
 					<Checkbox
@@ -183,6 +159,9 @@ const VotingItem = ({
 						checked={closed}
 						disabled={!onToggleClose}
 						onChange={(e) => onToggleClose?.(voting.key, e.target.checked)}
+						slotProps={{
+							input: {"aria-label": `投票〆: ${description ?? voting.key}`},
+						}}
 					/>
 				}
 				label='投票〆'
@@ -195,7 +174,6 @@ export type VotingProps = {
 	votings: Voting[];
 	progress?: Record<number, BidProgress>;
 	overrides?: VoteOverrides;
-	compact?: boolean;
 	onToggleClose?: (key: string, closed: boolean) => void;
 };
 
@@ -203,7 +181,6 @@ export const VotingPanel = ({
 	votings,
 	progress,
 	overrides,
-	compact = false,
 	onToggleClose,
 }: VotingProps) => (
 	// 並び順はシートのまま固定する（〆た瞬間に項目が動くと押し間違える）。
@@ -213,8 +190,7 @@ export const VotingPanel = ({
 				key={v.key}
 				voting={v}
 				progress={v.bidId != null ? progress?.[v.bidId] : undefined}
-				closed={overrides?.[v.key] ?? v.closed ?? false}
-				compact={compact}
+				closed={isVoteClosed(v, overrides)}
 				onToggleClose={onToggleClose}
 			/>
 		))}

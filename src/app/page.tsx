@@ -175,7 +175,7 @@ export default function Home() {
 				flexDirection: "column",
 			}}
 		>
-			<MenuBar online={online} />
+			<MenuBar online={pointer?.online} />
 
 			{/* 平常時（NodeCG から取得できている間）は何も出さず、例外だけを知らせる。 */}
 			{showStatus && (

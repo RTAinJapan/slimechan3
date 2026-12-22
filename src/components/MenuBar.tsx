@@ -19,7 +19,7 @@ import {formatClock, formatTime} from "@/lib/client/format";
 import {useClientConfig, useGames, useNow} from "@/lib/client/hooks";
 
 type Props = {
-	online?: boolean;
+	online?: boolean; // NodeCG の接続状態。undefined は確認中（何も出さない）
 	showNav?: boolean;
 };
 
@@ -78,11 +78,12 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 					label='NodeCG連動'
 				/>
 
-				{linked && (
+				{linked && online !== undefined && (
 					<Chip
 						size='small'
-						color={online ? "success" : "warning"}
-						variant={online ? "filled" : "outlined"}
+						// 色を付けるのは異常（未接続）のときだけ。
+						color={online ? "default" : "warning"}
+						variant={online ? "outlined" : "filled"}
 						label={online ? "NodeCG接続中" : "NodeCG未接続"}
 					/>
 				)}

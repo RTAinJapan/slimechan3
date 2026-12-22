@@ -13,13 +13,10 @@ import type {BidProgress, VoteOverrides, Voting} from "@/lib/domain/types";
 const yen = (n?: number) =>
 	typeof n === "number" ? `¥${Math.round(n).toLocaleString()}` : "—";
 
-const STATE_LABEL: Record<
-	string,
-	{label: string; color: "success" | "default" | "warning"}
-> = {
-	OPENED: {label: "受付中", color: "success"},
-	CLOSED: {label: "締切", color: "default"},
-	HIDDEN: {label: "非表示", color: "warning"},
+const STATE_LABEL: Record<string, string> = {
+	OPENED: "受付中",
+	CLOSED: "締切",
+	HIDDEN: "非表示",
 };
 
 // 現在の結果。未〆は 1 行 1 選択肢、〆済み・要約では 1 行にまとめる。
@@ -106,10 +103,7 @@ const VotingItem = ({
 	const description =
 		progress?.description || voting.description || progress?.name;
 	const state = progress?.state
-		? (STATE_LABEL[progress.state] ?? {
-				label: progress.state,
-				color: "default" as const,
-			})
+		? (STATE_LABEL[progress.state] ?? progress.state)
 		: null;
 
 	return (
@@ -119,7 +113,7 @@ const VotingItem = ({
 				alignItems: "flex-start",
 				gap: 2,
 				borderLeft: 4,
-				borderColor: closed ? "divider" : "warning.main",
+				borderColor: closed ? "divider" : "text.primary",
 				pl: 1.5,
 			}}
 		>
@@ -138,14 +132,7 @@ const VotingItem = ({
 					>
 						{description ?? "（説明なし）"}
 					</Typography>
-					{state && (
-						<Chip
-							size='small'
-							variant='outlined'
-							label={state.label}
-							color={state.color}
-						/>
-					)}
+					{state && <Chip size='small' variant='outlined' label={state} />}
 					{voting.isPublic === false && (
 						<Chip size='small' variant='outlined' label='非公開' />
 					)}
@@ -155,7 +142,7 @@ const VotingItem = ({
 					<Typography
 						variant='body2'
 						fontWeight={closed ? 400 : 700}
-						color={closed ? "text.secondary" : "warning.main"}
+						color={closed ? "text.secondary" : "text.primary"}
 					>
 						〆タイミング: {voting.closeTiming}
 					</Typography>
@@ -188,7 +175,7 @@ const VotingItem = ({
 					pr: 1.5,
 					border: 1,
 					borderRadius: 1,
-					borderColor: closed ? "divider" : "warning.main",
+					borderColor: closed ? "divider" : "text.primary",
 				}}
 				control={
 					<Checkbox

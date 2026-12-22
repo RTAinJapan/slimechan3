@@ -7,15 +7,15 @@ import type {ReactNode} from "react";
 import type {Timing} from "@/lib/domain/timing";
 
 // 順位（0=今 / 1=次 / 2=その次 / 3 以降=この先 / null=済み）ごとの見た目。
-// 位置・大きさ・塗りの濃さ・文字ラベルのすべてで順番を示し、色だけに頼らない。
+// 色を使うのは「今」だけ。以降は大きさ・塗りの濃さ・文字ラベルで順番を示す。
 const rankLabel = (rank: number | null) =>
 	rank === null ? "済み" : (["今", "次", "その次"][rank] ?? "この先");
 
 const rankSx = (rank: number | null): SxProps<Theme> => {
 	if (rank === 0)
 		return {bgcolor: "primary.main", color: "primary.contrastText"};
-	if (rank === 1) return {bgcolor: (t) => alpha(t.palette.primary.main, 0.14)};
-	if (rank === 2) return {bgcolor: (t) => alpha(t.palette.primary.main, 0.06)};
+	if (rank === 1) return {bgcolor: (t) => alpha(t.palette.text.primary, 0.12)};
+	if (rank === 2) return {bgcolor: (t) => alpha(t.palette.text.primary, 0.05)};
 	return {};
 };
 
@@ -76,7 +76,7 @@ export const StepHeadline = ({
 					color: isNow
 						? "inherit"
 						: rank === 1 || rank === 2
-							? "primary.main"
+							? "text.primary"
 							: "text.secondary",
 				}}
 			>

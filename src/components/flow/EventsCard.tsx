@@ -6,7 +6,6 @@ import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import {alpha} from "@mui/material/styles";
 import {StepHeadline} from "@/components/flow/StepHeadline";
 import type {FlowEvent} from "@/lib/domain/flow";
 import {startTiming} from "@/lib/domain/timing";
@@ -58,7 +57,7 @@ export const EventsCard = ({
 				flexShrink: 0,
 				borderColor: events.some((e) => e.rank === 0)
 					? "primary.main"
-					: (t) => alpha(t.palette.warning.main, 0.5),
+					: "divider",
 			}}
 		>
 			<Stack divider={<Divider />}>

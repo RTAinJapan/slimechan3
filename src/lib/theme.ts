@@ -16,8 +16,8 @@ const fontFamily = [
 
 export type ThemeMode = "light" | "dark";
 
-// 色の役割を絞る: primary =「今」、warning = 未処理・注意。
-// ほかの情報は無彩色にして、この 2 色が埋もれないようにする。
+// 平常時に色が付くのは「今」（primary）の 1 か所だけにする。
+// ほかは無彩色の濃淡・太さで区別し、warning / error は異常時にだけ使う。
 export const makeTheme = (mode: ThemeMode): Theme =>
 	createTheme({
 		palette:
@@ -25,18 +25,29 @@ export const makeTheme = (mode: ThemeMode): Theme =>
 				? {
 						mode,
 						primary: {main: "#0b4f9e"},
-						warning: {main: "#b45309"},
-						background: {default: "#eef1f5", paper: "#ffffff"},
+						background: {default: "#f0f0f0", paper: "#ffffff"},
 					}
 				: {
 						mode,
 						primary: {main: "#8fc1ff"},
-						warning: {main: "#ffb454"},
-						background: {default: "#11151a", paper: "#1a2027"},
+						background: {default: "#121212", paper: "#1e1e1e"},
 					},
 		typography: {fontFamily},
 		shape: {borderRadius: 8},
 		components: {
+			// 操作部品やリンクは primary を既定色に持つため、無彩色に戻す。
+			MuiLink: {defaultProps: {color: "inherit"}},
+			MuiCheckbox: {defaultProps: {color: "default"}},
+			MuiSwitch: {
+				defaultProps: {color: "default"},
+				// 色の代わりに、つまみの濃さでもオン/オフを見分けられるようにする。
+				styleOverrides: {
+					switchBase: ({theme}) => ({
+						"&.Mui-checked": {color: theme.palette.text.primary},
+					}),
+				},
+			},
+			MuiLinearProgress: {defaultProps: {color: "inherit"}},
 			// ダークテーマで Paper に重なる明度オーバーレイを消し、指定した面の色を保つ。
 			MuiPaper: {styleOverrides: {root: {backgroundImage: "none"}}},
 		},

@@ -3,10 +3,9 @@
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import {alpha} from "@mui/material/styles";
 import type {GameMemo} from "@/lib/domain/types";
 
-// メモは「いつもと違う対応」が要るゲームにだけ付くため、注意として目立たせる。
+// メモは「いつもと違う対応」が要るゲームにだけ付くため、アイコンと枠で目立たせる。
 export const GameMemoPanel = ({memo}: {memo?: GameMemo}) => (
 	<Box
 		sx={{
@@ -15,10 +14,11 @@ export const GameMemoPanel = ({memo}: {memo?: GameMemo}) => (
 			px: 1.5,
 			py: 1,
 			borderRadius: 1,
-			bgcolor: (t) => alpha(t.palette.warning.main, 0.12),
+			border: 1,
+			borderColor: "text.secondary",
 		}}
 	>
-		<WarningAmberIcon fontSize='small' color='warning' sx={{mt: 0.25}} />
+		<WarningAmberIcon fontSize='small' sx={{mt: 0.25}} />
 		<Box>
 			<Typography variant='body2' color='text.secondary'>
 				ゲームごとのメモ{memo?.owner && `（担当: ${memo.owner}）`}

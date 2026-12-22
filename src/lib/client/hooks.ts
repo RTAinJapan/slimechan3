@@ -1,8 +1,9 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import useSWR from "swr";
 import type {BidProgress, GamesData, VoteOverrides} from "@/lib/domain/types";
+import {activeDone, type DoneRecord} from "@/lib/domain/flow";
 import type {Pointer} from "@/lib/nodecg/types";
 import type {ClientConfig} from "@/lib/sheets/locate";
 
@@ -73,3 +74,50 @@ export const useClientConfig = () =>
 	useSWR<ClientConfig>("/api/client-config", fetcher, {
 		revalidateOnFocus: false,
 	});
+
+// 現在時刻。SSR とのズレを避けるため、マウント前は 0 を返す。
+export const useNow = (intervalMs = 10_000): number => {
+	const [nowMs, setNowMs] = useState(0);
+	useEffect(() => {
+		setNowMs(Date.now());
+		const id = setInterval(() => setNowMs(Date.now()), intervalMs);
+		return () => clearInterval(id);
+	}, [intervalMs]);
+	return nowMs;
+};
+
+const LS_DONE = "slimechan3:doneSteps";
+
+// 「済んだ」にした進行。リロードや NodeCG の切り替えをまたいで手順の位置を
+// 失わないよう、このブラウザに保存する。
+export const useDoneSteps = (nowMs: number) => {
+	const [record, setRecord] = useState<DoneRecord>({});
+	useEffect(() => {
+		try {
+			const saved: unknown = JSON.parse(localStorage.getItem(LS_DONE) ?? "{}");
+			if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+				setRecord(saved as DoneRecord);
+			}
+		} catch {
+			// 壊れた保存値は無視する。
+		}
+	}, []);
+
+	const setSteps = useCallback((keys: string[], isDone: boolean) => {
+		const now = Date.now();
+		setRecord((prev) => {
+			const next: DoneRecord = {};
+			// 保存のついでに失効した記録を捨て、溜まり続けないようにする。
+			for (const key of activeDone(prev, now)) next[key] = prev[key] ?? now;
+			for (const key of keys) {
+				if (isDone) next[key] = now;
+				else delete next[key];
+			}
+			localStorage.setItem(LS_DONE, JSON.stringify(next));
+			return next;
+		});
+	}, []);
+
+	const done = useMemo(() => activeDone(record, nowMs), [record, nowMs]);
+	return {done, setSteps};
+};

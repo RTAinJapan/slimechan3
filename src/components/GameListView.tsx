@@ -40,7 +40,7 @@ export const GameListView = ({
 			<TableCell>{g.platform ?? "-"}</TableCell>
 			<TableCell>{g.runners.map((r) => r.name).join(", ") || "-"}</TableCell>
 			<TableCell align='right'>
-				<Button size='small' onClick={() => setCurrent(g.pk)}>
+				<Button size='small' color='inherit' onClick={() => setCurrent(g.pk)}>
 					現在に設定
 				</Button>
 			</TableCell>
@@ -56,7 +56,7 @@ export const GameListView = ({
 			<TableCell>{entry.events[0]?.time ?? ""}</TableCell>
 			<TableCell colSpan={5}>
 				<Stack direction='row' spacing={1} alignItems='center' sx={{mb: 0.5}}>
-					<Chip size='small' color='warning' variant='outlined' label='進行' />
+					<Chip size='small' variant='outlined' label='進行' />
 					<Typography variant='caption' color='text.secondary'>
 						ゲーム外（{entry.events.length}件）
 					</Typography>

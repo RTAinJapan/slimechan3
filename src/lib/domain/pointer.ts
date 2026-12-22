@@ -82,3 +82,48 @@ export const estimateCurrentPk = (games: Game[], now: Date): number | null => {
 	}
 	return best?.pk ?? null;
 };
+
+export type CurrentSource =
+	| "nodecg" // NodeCG の現在のゲーム
+	| "lastKnown" // NodeCG から最後に取得できたゲーム
+	| "manual"
+	| "estimate"
+	| "none";
+
+// どのゲームを「現在」とみなすかを決める。
+// 優先順位: NodeCG（接続中）> 手動選択 > NodeCG から最後に取得したゲーム > 時刻推定。
+// 切断時や連動 OFF 時に時刻推定へ直行すると、進行が遅れているとき先のゲームへ飛び、
+// まだ流していない CM などが画面から消えるため、直前のゲームに留まる。
+export const resolveCurrent = ({
+	pointer,
+	manualPk,
+	lastPk,
+	estimatedPk,
+	lookup,
+}: {
+	pointer: {currentPk: number | null; online: boolean} | undefined;
+	manualPk: number | null;
+	lastPk: number | null;
+	estimatedPk: number | null;
+	lookup: ReadonlyMap<number, Game>;
+}): {pk: number | null; source: CurrentSource; missingPk: number | null} => {
+	const pointedPk = pointer?.currentPk ?? null;
+	const known = pointedPk !== null && lookup.has(pointedPk);
+	// NodeCG のゲームがシートに無い（シート読み込み前は判定しない）。
+	const missingPk =
+		pointer?.online && pointedPk !== null && !known && lookup.size > 0
+			? pointedPk
+			: null;
+	if (known && pointer?.online) {
+		return {pk: pointedPk, source: "nodecg", missingPk};
+	}
+	if (manualPk !== null) return {pk: manualPk, source: "manual", missingPk};
+	const lastKnownPk = known ? pointedPk : lastPk;
+	if (lastKnownPk !== null && lookup.has(lastKnownPk)) {
+		return {pk: lastKnownPk, source: "lastKnown", missingPk};
+	}
+	if (estimatedPk !== null) {
+		return {pk: estimatedPk, source: "estimate", missingPk};
+	}
+	return {pk: null, source: "none", missingPk};
+};

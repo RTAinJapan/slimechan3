@@ -4,6 +4,7 @@ import {
 	computeTrio,
 	estimateCurrentPk,
 	parseScheduleDateTime,
+	resolveCurrent,
 } from "@/lib/domain/pointer";
 import type {Game} from "@/lib/domain/types";
 
@@ -22,6 +23,7 @@ const mk = (
 	runners: [],
 	commentators: [],
 	votings: [],
+	memos: [],
 	precedingEvents: [],
 });
 
@@ -107,5 +109,52 @@ describe("estimateCurrentPk", () => {
 		expect(
 			estimateCurrentPk(noTime, jst("2025-08-09T12:00:00+09:00")),
 		).toBeNull();
+	});
+});
+
+describe("resolveCurrent", () => {
+	const at = (
+		pointer: {currentPk: number | null; online: boolean} | undefined,
+		manualPk: number | null = null,
+		estimatedPk: number | null = 103,
+		lastPk: number | null = null,
+	) => resolveCurrent({pointer, manualPk, lastPk, estimatedPk, lookup});
+
+	it("接続中は NodeCG を最優先する", () => {
+		expect(at({currentPk: 102, online: true}, 101)).toMatchObject({
+			pk: 102,
+			source: "nodecg",
+		});
+	});
+
+	it("切断時は時刻推定で先へ飛ばず、直前のゲームに留まる", () => {
+		expect(at({currentPk: 102, online: false})).toMatchObject({
+			pk: 102,
+			source: "lastKnown",
+		});
+	});
+
+	it("連動 OFF にしても最後に取得したゲームに留まる", () => {
+		expect(at(undefined, null, 103, 102)).toMatchObject({
+			pk: 102,
+			source: "lastKnown",
+		});
+	});
+
+	it("切断中に手動で選んだゲームは直前のゲームより優先する", () => {
+		expect(at({currentPk: 102, online: false}, 101).source).toBe("manual");
+	});
+
+	it("NodeCG から一度も取得できていなければ時刻推定を使う", () => {
+		expect(at({currentPk: null, online: false}).source).toBe("estimate");
+		expect(at(undefined, null, null)).toMatchObject({pk: null, source: "none"});
+	});
+
+	it("NodeCG のゲームがシートに無ければ知らせて次の手段を使う", () => {
+		expect(at({currentPk: 999, online: true})).toEqual({
+			pk: 103,
+			source: "estimate",
+			missingPk: 999,
+		});
 	});
 });

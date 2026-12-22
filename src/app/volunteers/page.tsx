@@ -6,14 +6,17 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 import {MenuBar} from "@/components/MenuBar";
 import {VolunteerScheduleView} from "@/components/VolunteerScheduleView";
-import {useGames} from "@/lib/client/hooks";
+import {useAppState} from "@/components/Providers";
+import {useGames, usePointerLive} from "@/lib/client/hooks";
 
 export default function VolunteersPage() {
 	const {data, error, isLoading} = useGames();
+	const {linked} = useAppState();
+	const pointer = usePointerLive(linked);
 
 	return (
 		<Box sx={{height: "100vh", display: "flex", flexDirection: "column"}}>
-			<MenuBar />
+			<MenuBar online={pointer?.online} />
 			<Box
 				sx={{
 					p: 2,

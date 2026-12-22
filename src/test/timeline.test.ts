@@ -11,6 +11,7 @@ const mk = (pk: number, events: ScheduleEvent[]): Game => ({
 	runners: [],
 	commentators: [],
 	votings: [],
+	memos: [],
 	precedingEvents: events,
 });
 

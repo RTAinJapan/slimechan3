@@ -25,7 +25,7 @@ describe("joinGames", () => {
 			bidId: 1,
 			description: "どちらのルートを通りますか？",
 		});
-		expect(a.memo?.owner).toBe("セットアップ");
+		expect(a.memos.map((m) => m.owner)).toEqual(["セットアップ"]);
 		expect(a.timerTiming?.start).toBe("ニューゲームを選択した瞬間");
 	});
 

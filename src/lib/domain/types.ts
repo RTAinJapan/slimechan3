@@ -42,7 +42,7 @@ export type BidProgress = {
 export type VoteOverrides = Record<string, boolean>;
 
 export type GameMemo = {
-	owner?: string; // 担当
+	owner?: string; // 担当（複数の場合は「、」区切り）
 	content?: string; // 内容
 };
 
@@ -77,7 +77,7 @@ export type Game = {
 	runners: Runner[];
 	commentators: Commentator[];
 	votings: Voting[];
-	memo?: GameMemo;
+	memos: GameMemo[]; // 担当ごとに複数行ありうる（シートの並び順）
 	timerTiming?: TimerTiming;
 	// 前のゲーム（または当日開始）からこのゲームまでの間の進行イベント。
 	precedingEvents: ScheduleEvent[];

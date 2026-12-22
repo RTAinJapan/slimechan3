@@ -14,37 +14,54 @@ import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
 import {useAppState, useThemeMode} from "@/components/Providers";
-import {formatTime} from "@/lib/client/format";
-import {useClientConfig, useGames} from "@/lib/client/hooks";
+import {formatClock, formatTime} from "@/lib/client/format";
+import {useClientConfig, useGames, useNow} from "@/lib/client/hooks";
+import {NUMERIC_FONT} from "@/lib/theme";
+
+const NAV = [
+	{href: "/", label: "進行表"},
+	{href: "/volunteers", label: "ボランティア時間割"},
+	{href: "/games", label: "ゲーム一覧"},
+];
 
 type Props = {
-	online?: boolean;
-	showNav?: boolean;
+	online?: boolean; // NodeCG の接続状態。undefined は確認中（何も出さない）
 };
 
-export const MenuBar = ({online, showNav = true}: Props) => {
+export const MenuBar = ({online}: Props) => {
 	const {mode, toggle} = useThemeMode();
 	const {linked, setLinked} = useAppState();
 	const {data: clientConfig} = useClientConfig();
-	const {data: games} = useGames();
+	const {data: games, error} = useGames();
+	const sheetStatus =
+		error || games?.stale ? "failed" : games ? "ok" : undefined;
+	const pathname = usePathname();
+	const nowMs = useNow();
 
 	return (
-		<AppBar position='static' color='default' enableColorOnDark>
+		<AppBar
+			position='static'
+			color='inherit'
+			elevation={0}
+			sx={{borderBottom: 1, borderColor: "divider"}}
+		>
 			<Toolbar variant='dense' sx={{gap: 1, flexWrap: "wrap"}}>
-				<Typography
-					variant='h6'
-					component={Link}
-					href='/'
-					sx={{
-						mr: 2,
-						color: "inherit",
-						textDecoration: "none",
-						fontWeight: 700,
-					}}
-				>
-					slimechan3
-				</Typography>
+				{nowMs > 0 && (
+					<Typography
+						component='time'
+						aria-label='現在時刻（日本時間）'
+						sx={{
+							mr: 2,
+							fontSize: "1.5rem",
+							fontWeight: 700,
+							fontFamily: NUMERIC_FONT,
+						}}
+					>
+						{formatClock(nowMs)}
+					</Typography>
+				)}
 
 				<FormControlLabel
 					control={
@@ -57,19 +74,42 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 					label='NodeCG連動'
 				/>
 
-				{linked && (
-					<Chip
-						size='small'
-						color={online ? "success" : "warning"}
-						variant={online ? "filled" : "outlined"}
-						label={online ? "NodeCG接続中" : "NodeCG未接続"}
-					/>
+				{/* 色を付けるのは異常（未接続）のときだけ。 */}
+				{linked && online === true && (
+					<Typography variant='body2'>接続中</Typography>
+				)}
+				{linked && online === false && (
+					<Chip size='small' color='warning' label='NodeCG未接続' />
 				)}
 
-				{games?.fetchedAt && (
-					<Typography variant='caption' color='text.disabled' sx={{ml: 1}}>
-						シート取得時刻 {formatTime(games.fetchedAt)}
-					</Typography>
+				{/* 平常時は状態だけを控えめに示し、取得時刻はマウスオーバーで見せる。 */}
+				{sheetStatus && (
+					<Tooltip
+						title={
+							games
+								? `最終取得 ${formatTime(games.fetchedAt)}`
+								: "まだ一度も取得できていません"
+						}
+					>
+						{sheetStatus === "ok" ? (
+							<Typography
+								variant='body2'
+								color='text.secondary'
+								tabIndex={0}
+								sx={{ml: 1, cursor: "default"}}
+							>
+								シート取得済み
+							</Typography>
+						) : (
+							<Chip
+								size='small'
+								color='warning'
+								label='シート取得失敗'
+								tabIndex={0}
+								sx={{ml: 1}}
+							/>
+						)}
+					</Tooltip>
 				)}
 
 				<Box sx={{flexGrow: 1}} />
@@ -87,16 +127,11 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 					</Button>
 				)}
 
-				{showNav && (
-					<>
-						<Button component={Link} href='/volunteers' color='inherit'>
-							ボランティア時間割
-						</Button>
-						<Button component={Link} href='/games' color='inherit'>
-							ゲーム一覧
-						</Button>
-					</>
-				)}
+				{NAV.filter(({href}) => href !== pathname).map(({href, label}) => (
+					<Button key={href} component={Link} href={href} color='inherit'>
+						{label}
+					</Button>
+				))}
 
 				<Tooltip title={mode === "dark" ? "ライトテーマ" : "ダークテーマ"}>
 					<IconButton onClick={toggle} color='inherit'>

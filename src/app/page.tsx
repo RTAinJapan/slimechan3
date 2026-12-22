@@ -4,54 +4,50 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
 import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
 import {useCallback, useEffect, useMemo, useState} from "react";
-import {CurrentGameBlock} from "@/components/CurrentGameBlock";
+import {FlowList} from "@/components/flow/FlowList";
+import {GameSheet} from "@/components/flow/GameSheet";
 import {ManualGamePicker} from "@/components/ManualGamePicker";
 import {MenuBar} from "@/components/MenuBar";
-import {EventsBlock} from "@/components/EventsBlock";
-import {NextGameBlock} from "@/components/NextGameBlock";
 import {useAppState} from "@/components/Providers";
 import {
 	useBidProgress,
+	useDoneSteps,
 	useGames,
+	useNow,
 	usePointerLive,
 	useVoteOverrides,
 } from "@/lib/client/hooks";
+import {buildFlow} from "@/lib/domain/flow";
 import {
 	buildLookup,
 	computeTrio,
 	estimateCurrentPk,
+	resolveCurrent,
 } from "@/lib/domain/pointer";
 
-type Source = "nodecg" | "manual" | "estimate" | "none";
-
-const SOURCE_LABEL: Record<Source, string> = {
-	nodecg: "取得元: NodeCG",
-	manual: "取得元: 手動選択",
-	estimate: "取得元: 時刻推定",
-	none: "現在のゲーム不明",
-};
+// NodeCG 以外から現在のゲームを決めているときだけ、その旨を知らせる。
+const FALLBACK_MESSAGE = {
+	lastKnown: "NodeCG から最後に取得したゲームを表示中",
+	manual: "手動で選んだゲームを表示中",
+	estimate: "予定時刻から推定したゲームを表示中",
+	none: "現在のゲームは未確定",
+} as const;
 
 export default function Home() {
-	const {linked, manualPk, setManualPk} = useAppState();
+	const {linked, manualPk, setManualPk, lastPk, setLastPk} = useAppState();
 	const {data: games, error, isLoading} = useGames();
 	const pointer = usePointerLive(linked);
 
-	// 時刻推定用に現在時刻を定期更新する（SSR とのズレを避け、マウント後に開始）。
-	const [nowMs, setNowMs] = useState(0);
-	useEffect(() => {
-		setNowMs(Date.now());
-		const id = setInterval(() => setNowMs(Date.now()), 30_000);
-		return () => clearInterval(id);
-	}, []);
+	const nowMs = useNow();
+	const {done, setSteps} = useDoneSteps(nowMs);
 
-	const online = linked && !!pointer?.online;
 	const list = useMemo(() => games?.games ?? [], [games]);
 	const backups = useMemo(() => games?.backups ?? [], [games]);
 	const lookup = useMemo(() => buildLookup(list, backups), [list, backups]);
@@ -62,29 +58,24 @@ export default function Home() {
 		[list, nowMs],
 	);
 
-	// 優先順位: NodeCG（接続中）> 手動選択 > 時刻推定。
-	const nodecgPk = online ? (pointer?.currentPk ?? null) : null;
-	const currentPk = nodecgPk ?? manualPk ?? estimatedPk ?? null;
+	const {
+		pk: currentPk,
+		source,
+		missingPk,
+	} = resolveCurrent({pointer, manualPk, lastPk, estimatedPk, lookup});
 
-	const source: Source =
-		nodecgPk !== null
-			? "nodecg"
-			: manualPk !== null
-				? "manual"
-				: estimatedPk !== null
-					? "estimate"
-					: "none";
+	// 切断や連動 OFF のあとも同じゲームに留まれるよう控えておく。手動選択は
+	// 役目を終えたので消す（残すと、次の切断時に昔選んだゲームへ飛ぶ）。
+	useEffect(() => {
+		if (source !== "nodecg" || currentPk === null) return;
+		if (lastPk !== currentPk) setLastPk(currentPk);
+		if (manualPk !== null) setManualPk(null);
+	}, [source, currentPk, lastPk, setLastPk, manualPk, setManualPk]);
 
 	const trio = useMemo(
 		() => computeTrio(list, currentPk, lookup),
 		[list, currentPk, lookup],
 	);
-
-	// NodeCG 主導でない時は常に手動上書きできるようにする。
-	const showManual = nodecgPk === null;
-	const warning = trio.currentNotInSchedule
-		? "このゲームは schedule に存在しません（バックアップの可能性）。"
-		: undefined;
 
 	// 手動選択の前/次の矢印。現在位置を基準に games を 1 つずつ移動する。
 	const currentIndex = useMemo(
@@ -104,21 +95,15 @@ export default function Home() {
 	const prevDisabled = !list.length || currentIndex === 0;
 	const nextDisabled = !list.length || currentIndex === list.length - 1;
 
-	// ゲーム外の進行を、実施タイミングに対応する位置へ独立ブロックで表示する。
-	// 最終ゲーム以降の進行（全ゲーム終了・ED 等）は trailingEvents として、
-	// 現在/次が最終ゲームのときにその下へ表示する。
-	const trailingEvents = games?.trailingEvents ?? [];
-	const eventsBeforeCurrent = trio.current?.precedingEvents ?? []; // 現在の前
-	const eventsAfterCurrent = trio.next // 現在の直後（次の前 / 現在が最終なら trailing）
-		? trio.next.precedingEvents
-		: trio.current
-			? trailingEvents
-			: [];
-	const eventsAfterNext = trio.nextNext // 次の後（次が最終なら trailing）
-		? trio.nextNext.precedingEvents
-		: trio.next
-			? trailingEvents
-			: [];
+	// 進行イベントとゲームを実施順に並べ、「今 / 次 / その次」を割り当てる。
+	const trailingEvents = games?.trailingEvents;
+	const flow = useMemo(
+		() => buildFlow(trio, trailingEvents ?? [], done),
+		[trio, trailingEvents, done],
+	);
+	const [currentSheet, ...nextSheets] = flow
+		.map((segment) => segment.game)
+		.filter((g) => g !== undefined);
 
 	// 今/次/次の次の投票項目の bid 進捗をまとめて取得する。
 	const bidIds = useMemo(() => {
@@ -171,135 +156,166 @@ export default function Home() {
 		[mutateOverrides],
 	);
 
-	return (
-		<Box sx={{height: "100vh", display: "flex", flexDirection: "column"}}>
-			<MenuBar online={online} />
+	const voting = {
+		progress: bidProgress,
+		overrides: voteOverrides,
+		onToggleClose,
+	};
+	const showStatus =
+		!!error || !!games?.stale || (source !== "nodecg" && !!list.length);
 
-			<Box
-				sx={{
-					px: 2,
-					py: 1,
-					display: "flex",
-					gap: 2,
-					alignItems: "center",
-					flexWrap: "wrap",
-				}}
-			>
-				<Chip
-					size='small'
-					color={source === "none" ? "default" : "primary"}
-					variant={source === "nodecg" ? "filled" : "outlined"}
-					label={SOURCE_LABEL[source]}
-				/>
-				{error && (
-					<Alert severity='error' sx={{py: 0}}>
-						スプレッドシートを取得できません。
-					</Alert>
-				)}
-				{games?.stale && (
-					<Alert severity='warning' sx={{py: 0}}>
-						データ更新が停止しています（直近のキャッシュを表示中）。
-					</Alert>
-				)}
-				{showManual && list.length > 0 && (
-					<Stack direction='row' spacing={0.5} alignItems='center'>
-						<Tooltip title='前のゲーム'>
-							<span>
-								<IconButton
-									size='small'
-									onClick={() => stepTo(-1)}
-									disabled={prevDisabled}
-								>
-									<ChevronLeftIcon />
-								</IconButton>
-							</span>
-						</Tooltip>
-						<ManualGamePicker
-							games={list}
-							value={manualPk}
-							onChange={setManualPk}
-						/>
-						<Tooltip title='次のゲーム'>
-							<span>
-								<IconButton
-									size='small'
-									onClick={() => stepTo(1)}
-									disabled={nextDisabled}
-								>
-									<ChevronRightIcon />
-								</IconButton>
-							</span>
-						</Tooltip>
-					</Stack>
-				)}
-			</Box>
+	return (
+		<Box
+			sx={{
+				height: {md: "100vh"},
+				minHeight: "100vh",
+				display: "flex",
+				flexDirection: "column",
+			}}
+		>
+			<MenuBar online={pointer?.online} />
+
+			{/* 平常時（NodeCG から取得できている間）は何も出さず、例外だけを知らせる。 */}
+			{showStatus && (
+				<Stack
+					direction='row'
+					spacing={1.5}
+					alignItems='center'
+					flexWrap='wrap'
+					useFlexGap
+					sx={{px: 2, py: 1, borderBottom: 1, borderColor: "divider"}}
+				>
+					{error && (
+						<Alert severity='error' sx={{py: 0}}>
+							スプレッドシートを取得できません。シートの共有設定とネット接続を確認してください。
+						</Alert>
+					)}
+					{games?.stale && (
+						<Alert severity='warning' sx={{py: 0}}>
+							スプレッドシートを更新できず、前回取得した内容を表示しています。
+						</Alert>
+					)}
+					{missingPk !== null && (
+						<Alert severity='warning' sx={{py: 0}}>
+							NodeCG の現在のゲーム（pk {missingPk}
+							）がスプレッドシートにありません。
+						</Alert>
+					)}
+					{source !== "nodecg" && list.length > 0 && (
+						<>
+							<Typography variant='body2' fontWeight={700}>
+								{FALLBACK_MESSAGE[source]}
+							</Typography>
+							<Stack direction='row' spacing={0.5} alignItems='center'>
+								<Tooltip title='前のゲーム'>
+									<span>
+										<IconButton
+											size='small'
+											aria-label='前のゲーム'
+											onClick={() => stepTo(-1)}
+											disabled={prevDisabled}
+										>
+											<ChevronLeftIcon />
+										</IconButton>
+									</span>
+								</Tooltip>
+								<ManualGamePicker
+									games={list}
+									value={manualPk}
+									onChange={setManualPk}
+								/>
+								<Tooltip title='次のゲーム'>
+									<span>
+										<IconButton
+											size='small'
+											aria-label='次のゲーム'
+											onClick={() => stepTo(1)}
+											disabled={nextDisabled}
+										>
+											<ChevronRightIcon />
+										</IconButton>
+									</span>
+								</Tooltip>
+							</Stack>
+						</>
+					)}
+				</Stack>
+			)}
 
 			{isLoading && <LinearProgress />}
 
-			<Box
-				sx={{
-					flexGrow: 1,
-					minHeight: 0,
-					display: "flex",
-					flexDirection: {xs: "column", md: "row"},
-					gap: 2,
-					p: 2,
-				}}
-			>
-				{/* 左カラム: 現在の前の進行 → 現在のゲーム → 現在の直後の進行 */}
-				<Box
-					sx={{
-						flex: {md: "3 1 0"},
-						minHeight: 0,
-						display: "flex",
-						flexDirection: "column",
-						gap: 1,
-					}}
-				>
-					<EventsBlock events={eventsBeforeCurrent} variant='prominent' />
-					<Box sx={{flexGrow: 1, minHeight: 0}}>
-						<CurrentGameBlock
-							game={trio.current}
-							warning={warning}
-							bidProgress={bidProgress}
-							voteOverrides={voteOverrides}
-							onToggleClose={onToggleClose}
-						/>
-					</Box>
-					<EventsBlock events={eventsAfterCurrent} />
-				</Box>
+			{games && !currentSheet && (
+				<Alert severity='info' sx={{m: 2}}>
+					表示できるゲームがありません。スプレッドシートの schedule
+					にゲームが入っているか確認してください。
+				</Alert>
+			)}
 
-				{/* 右カラム: 次のゲーム → 次の後の進行 → 次の次のゲーム */}
+			{/* 左 = 進行表（何をするか）、右 = 手元の資料（どうやるか）。
+			    順番は左の 1 本だけを上から下へ読めば分かるようにする。 */}
+			{currentSheet && (
 				<Box
 					sx={{
-						flex: {md: "2 1 0"},
+						flexGrow: 1,
 						minHeight: 0,
-						display: "flex",
-						flexDirection: "column",
-						gap: 1,
+						display: "grid",
+						gridTemplateColumns: {
+							xs: "minmax(0, 1fr)",
+							md: "minmax(0, 5fr) minmax(0, 7fr)",
+						},
+						gridTemplateRows: {md: "minmax(0, 1fr)"},
 					}}
 				>
-					<Box sx={{flexGrow: 1, minHeight: 0}}>
-						<NextGameBlock
-							label='次のゲーム'
-							game={trio.next}
-							bidProgress={bidProgress}
-							voteOverrides={voteOverrides}
-							onToggleClose={onToggleClose}
+					<Box sx={{overflowY: {md: "auto"}, py: 1.5}}>
+						<FlowList
+							flow={flow}
+							running={!!trio.current}
+							nowMs={nowMs}
+							overrides={voteOverrides}
+							onToggle={setSteps}
 						/>
+						{trio.currentNotInSchedule && (
+							<Alert severity='warning' sx={{mx: 2, mt: 2}}>
+								schedule に無いゲームです（バックアップの可能性）。
+								次の予定は、NodeCG が schedule
+								のゲームに切り替わると表示されます。
+							</Alert>
+						)}
 					</Box>
-					<EventsBlock events={eventsAfterNext} />
-					<Box sx={{flexGrow: 1, minHeight: 0}}>
-						<NextGameBlock
-							label='次の次のゲーム'
-							game={trio.nextNext}
-							bidProgress={bidProgress}
-							voteOverrides={voteOverrides}
-							onToggleClose={onToggleClose}
-						/>
+
+					<Box
+						sx={{
+							overflowY: {md: "auto"},
+							bgcolor: "background.paper",
+							px: 3,
+							py: 2.5,
+						}}
+					>
+						<GameSheet game={currentSheet} primary voting={voting} />
+						{nextSheets.length > 0 && (
+							<Box
+								sx={{
+									display: "grid",
+									gridTemplateColumns: {
+										xs: "minmax(0, 1fr)",
+										lg: "repeat(2, minmax(0, 1fr))",
+									},
+									columnGap: 5,
+									rowGap: 3,
+									mt: 3,
+									pt: 2.5,
+									borderTop: 1,
+									borderColor: "divider",
+								}}
+							>
+								{nextSheets.map((game) => (
+									<GameSheet key={game.pk} game={game} voting={voting} />
+								))}
+							</Box>
+						)}
 					</Box>
 				</Box>
-			</Box>
+			)}
 
 			<Snackbar
 				open={!!syncMsg}

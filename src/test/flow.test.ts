@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {buildFlow, type FlowSegment} from "@/lib/domain/flow";
+import {activeDone, buildFlow, type FlowSegment} from "@/lib/domain/flow";
 import {computeTrio} from "@/lib/domain/pointer";
 import type {Game, ScheduleEvent} from "@/lib/domain/types";
 
@@ -35,6 +35,17 @@ describe("buildFlow", () => {
 			["G3", 3],
 			["G4", 4],
 		]);
+	});
+
+	it("NodeCG が先に次のゲームへ進んでも、その直前の進行は「今」に残る", () => {
+		// CM を流す前に NodeCG の「次へ」を押す運用。
+		expect(steps(flowAt(1)).slice(0, 4)).toEqual([
+			["配信開始", 0],
+			["G1", 1],
+			["CM", 2],
+			["立て直し", 3],
+		]);
+		expect(steps(flowAt(2))[0]).toEqual(["CM", 0]);
 	});
 
 	it("済みの進行は飛ばして、続きが繰り上がる", () => {
@@ -101,5 +112,14 @@ describe("buildFlow", () => {
 
 	it("表示できるゲームが無ければ空", () => {
 		expect(buildFlow({}, trailing, new Set())).toEqual([]);
+	});
+});
+
+describe("activeDone", () => {
+	const hour = 60 * 60 * 1000;
+	it("前日のリハーサルで押した記録は本番で効かない", () => {
+		const now = 100 * hour;
+		const record = {today: now - 8 * hour, rehearsal: now - 20 * hour};
+		expect([...activeDone(record, now)]).toEqual(["today"]);
 	});
 });

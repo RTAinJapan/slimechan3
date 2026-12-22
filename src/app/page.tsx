@@ -10,7 +10,7 @@ import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import {useCallback, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {FlowList} from "@/components/flow/FlowList";
 import {GameSheet} from "@/components/flow/GameSheet";
 import {ManualGamePicker} from "@/components/ManualGamePicker";
@@ -29,24 +29,25 @@ import {
 	buildLookup,
 	computeTrio,
 	estimateCurrentPk,
+	resolveCurrent,
 } from "@/lib/domain/pointer";
 
 // NodeCG 以外から現在のゲームを決めているときだけ、その旨を知らせる。
 const FALLBACK_MESSAGE = {
+	lastKnown: "NodeCG から最後に取得したゲームを表示中",
 	manual: "手動で選んだゲームを表示中",
 	estimate: "予定時刻から推定したゲームを表示中",
 	none: "現在のゲームは未確定",
 } as const;
 
 export default function Home() {
-	const {linked, manualPk, setManualPk} = useAppState();
+	const {linked, manualPk, setManualPk, lastPk, setLastPk} = useAppState();
 	const {data: games, error, isLoading} = useGames();
 	const pointer = usePointerLive(linked);
 
 	const nowMs = useNow();
-	const {done, setSteps} = useDoneSteps();
+	const {done, setSteps} = useDoneSteps(nowMs);
 
-	const online = linked && !!pointer?.online;
 	const list = useMemo(() => games?.games ?? [], [games]);
 	const backups = useMemo(() => games?.backups ?? [], [games]);
 	const lookup = useMemo(() => buildLookup(list, backups), [list, backups]);
@@ -57,26 +58,25 @@ export default function Home() {
 		[list, nowMs],
 	);
 
-	// 優先順位: NodeCG（接続中）> 手動選択 > 時刻推定。
-	// NodeCG のゲームがシートに無いときは、画面を空にせず次の手段で表示を続ける。
-	const pointedPk = online ? (pointer?.currentPk ?? null) : null;
-	const nodecgPk =
-		pointedPk !== null && lookup.has(pointedPk) ? pointedPk : null;
-	const missingPk =
-		pointedPk !== null && nodecgPk === null && list.length > 0
-			? pointedPk
-			: null;
-	const currentPk = nodecgPk ?? manualPk ?? estimatedPk ?? null;
+	const {
+		pk: currentPk,
+		source,
+		missingPk,
+	} = resolveCurrent({pointer, manualPk, lastPk, estimatedPk, lookup});
+
+	// 切断や連動 OFF のあとも同じゲームに留まれるよう控えておく。手動選択は
+	// 役目を終えたので消す（残すと、次の切断時に昔選んだゲームへ飛ぶ）。
+	useEffect(() => {
+		if (source !== "nodecg" || currentPk === null) return;
+		if (lastPk !== currentPk) setLastPk(currentPk);
+		if (manualPk !== null) setManualPk(null);
+	}, [source, currentPk, lastPk, setLastPk, manualPk, setManualPk]);
 
 	const trio = useMemo(
 		() => computeTrio(list, currentPk, lookup),
 		[list, currentPk, lookup],
 	);
 
-	// NodeCG 主導でない時は常に手動上書きできるようにする。
-	const showManual = nodecgPk === null;
-	const fallback =
-		manualPk !== null ? "manual" : estimatedPk !== null ? "estimate" : "none";
 	// 手動選択の前/次の矢印。現在位置を基準に games を 1 つずつ移動する。
 	const currentIndex = useMemo(
 		() => list.findIndex((g) => g.pk === currentPk),
@@ -161,7 +161,8 @@ export default function Home() {
 		overrides: voteOverrides,
 		onToggleClose,
 	};
-	const showStatus = !!error || !!games?.stale || (showManual && !!list.length);
+	const showStatus =
+		!!error || !!games?.stale || (source !== "nodecg" && !!list.length);
 
 	return (
 		<Box
@@ -200,10 +201,10 @@ export default function Home() {
 							）がスプレッドシートにありません。
 						</Alert>
 					)}
-					{showManual && list.length > 0 && (
+					{source !== "nodecg" && list.length > 0 && (
 						<>
 							<Typography variant='body2' fontWeight={700}>
-								{FALLBACK_MESSAGE[fallback]}
+								{FALLBACK_MESSAGE[source]}
 							</Typography>
 							<Stack direction='row' spacing={0.5} alignItems='center'>
 								<Tooltip title='前のゲーム'>

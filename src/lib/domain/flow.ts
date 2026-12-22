@@ -65,3 +65,18 @@ export const buildFlow = (
 		gameRank: game ? rank++ : undefined,
 	}));
 };
+
+// 「済んだ」の記録（キー → 押した時刻）。
+export type DoneRecord = Record<string, number>;
+
+// リハーサルなどで押した記録が本番まで残ると、進行が最初から済み扱いになって
+// 見落とされる。最長級のゲーム中に先に済ませる使い方は妨げない長さで失効させる。
+const DONE_TTL_MS = 12 * 60 * 60 * 1000;
+
+export const activeDone = (
+	record: DoneRecord,
+	nowMs: number,
+): ReadonlySet<string> =>
+	new Set(
+		Object.keys(record).filter((k) => nowMs - (record[k] ?? 0) < DONE_TTL_MS),
+	);

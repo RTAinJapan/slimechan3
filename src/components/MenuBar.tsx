@@ -15,8 +15,8 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import {useAppState, useThemeMode} from "@/components/Providers";
-import {formatTime} from "@/lib/client/format";
-import {useClientConfig, useGames} from "@/lib/client/hooks";
+import {formatClock, formatTime} from "@/lib/client/format";
+import {useClientConfig, useGames, useNow} from "@/lib/client/hooks";
 
 type Props = {
 	online?: boolean;
@@ -28,9 +28,15 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 	const {linked, setLinked} = useAppState();
 	const {data: clientConfig} = useClientConfig();
 	const {data: games} = useGames();
+	const nowMs = useNow();
 
 	return (
-		<AppBar position='static' color='default' enableColorOnDark>
+		<AppBar
+			position='static'
+			color='inherit'
+			elevation={0}
+			sx={{borderBottom: 1, borderColor: "divider"}}
+		>
 			<Toolbar variant='dense' sx={{gap: 1, flexWrap: "wrap"}}>
 				<Typography
 					variant='h6'
@@ -45,6 +51,21 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 				>
 					slimechan3
 				</Typography>
+
+				{nowMs > 0 && (
+					<Typography
+						component='time'
+						aria-label='現在時刻（日本時間）'
+						sx={{
+							mr: 2,
+							fontSize: "1.5rem",
+							fontWeight: 700,
+							fontVariantNumeric: "tabular-nums",
+						}}
+					>
+						{formatClock(nowMs)}
+					</Typography>
+				)}
 
 				<FormControlLabel
 					control={
@@ -67,7 +88,7 @@ export const MenuBar = ({online, showNav = true}: Props) => {
 				)}
 
 				{games?.fetchedAt && (
-					<Typography variant='caption' color='text.disabled' sx={{ml: 1}}>
+					<Typography variant='caption' color='text.secondary' sx={{ml: 1}}>
 						シート取得時刻 {formatTime(games.fetchedAt)}
 					</Typography>
 				)}

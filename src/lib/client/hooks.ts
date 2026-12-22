@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import useSWR from "swr";
 import type {BidProgress, GamesData, VoteOverrides} from "@/lib/domain/types";
 import type {Pointer} from "@/lib/nodecg/types";
@@ -73,3 +73,48 @@ export const useClientConfig = () =>
 	useSWR<ClientConfig>("/api/client-config", fetcher, {
 		revalidateOnFocus: false,
 	});
+
+// 現在時刻。SSR とのズレを避けるため、マウント前は 0 を返す。
+export const useNow = (intervalMs = 10_000): number => {
+	const [nowMs, setNowMs] = useState(0);
+	useEffect(() => {
+		setNowMs(Date.now());
+		const id = setInterval(() => setNowMs(Date.now()), intervalMs);
+		return () => clearInterval(id);
+	}, [intervalMs]);
+	return nowMs;
+};
+
+const LS_DONE = "slimechan3:doneSteps";
+const DONE_LIMIT = 300;
+
+// 「済んだ」にした進行のキー。リロードや NodeCG の切り替えをまたいで
+// 手順の位置を失わないよう、このブラウザに保存する。
+export const useDoneSteps = () => {
+	const [done, setDone] = useState<ReadonlySet<string>>(new Set());
+	useEffect(() => {
+		try {
+			const saved: unknown = JSON.parse(localStorage.getItem(LS_DONE) ?? "[]");
+			if (Array.isArray(saved)) setDone(new Set(saved.map(String)));
+		} catch {
+			// 壊れた保存値は無視する。
+		}
+	}, []);
+
+	const setSteps = useCallback((keys: string[], isDone: boolean) => {
+		setDone((prev) => {
+			const next = new Set(prev);
+			for (const key of keys) {
+				if (isDone) next.add(key);
+				else next.delete(key);
+			}
+			localStorage.setItem(
+				LS_DONE,
+				JSON.stringify([...next].slice(-DONE_LIMIT)),
+			);
+			return next;
+		});
+	}, []);
+
+	return {done, setSteps};
+};

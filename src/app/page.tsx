@@ -32,7 +32,7 @@ import {
 	resolveCurrent,
 } from "@/lib/domain/pointer";
 
-// NodeCG 以外から現在のゲームを決めているときだけ、その旨を知らせる。
+// NodeCG以外から現在のゲームを決めているときだけ、その旨を知らせる。
 const FALLBACK_MESSAGE = {
 	lastKnown: "NodeCG から最後に取得したゲームを表示中",
 	manual: "手動で選んだゲームを表示中",
@@ -52,7 +52,7 @@ export default function Home() {
 	const backups = useMemo(() => games?.backups ?? [], [games]);
 	const lookup = useMemo(() => buildLookup(list, backups), [list, backups]);
 
-	// NodeCG 未接続でもスプレッドシートの時刻から現在を推定する。
+	// NodeCG未接続でもスプレッドシートの時刻から現在を推定する。
 	const estimatedPk = useMemo(
 		() => (nowMs ? estimateCurrentPk(list, new Date(nowMs)) : null),
 		[list, nowMs],
@@ -64,7 +64,7 @@ export default function Home() {
 		missingPk,
 	} = resolveCurrent({pointer, manualPk, lastPk, estimatedPk, lookup});
 
-	// 切断や連動 OFF のあとも同じゲームに留まれるよう控えておく。手動選択は
+	// 切断や連動OFFのあとも同じゲームに留まれるよう控えておく。手動選択は
 	// 役目を終えたので消す（残すと、次の切断時に昔選んだゲームへ飛ぶ）。
 	useEffect(() => {
 		if (source !== "nodecg" || currentPk === null) return;
@@ -77,7 +77,7 @@ export default function Home() {
 		[list, currentPk, lookup],
 	);
 
-	// 手動選択の前/次の矢印。現在位置を基準に games を 1 つずつ移動する。
+	// 手動選択の前/次の矢印。現在位置を基準にgamesを1つずつ移動する。
 	const currentIndex = useMemo(
 		() => list.findIndex((g) => g.pk === currentPk),
 		[list, currentPk],
@@ -105,7 +105,7 @@ export default function Home() {
 		.map((segment) => segment.game)
 		.filter((g) => g !== undefined);
 
-	// 今/次/次の次の投票項目の bid 進捗をまとめて取得する。
+	// 今/次/次の次の投票項目のbid進捗をまとめて取得する。
 	const bidIds = useMemo(() => {
 		const ids: number[] = [];
 		for (const g of [trio.current, trio.next, trio.nextNext]) {
@@ -175,7 +175,7 @@ export default function Home() {
 		>
 			<MenuBar online={pointer?.online} />
 
-			{/* 平常時（NodeCG から取得できている間）は何も出さず、例外だけを知らせる。 */}
+			{/* 平常時（NodeCGから取得できている間）は何も出さず、例外だけを知らせる。 */}
 			{showStatus && (
 				<Stack
 					direction='row'
@@ -252,7 +252,7 @@ export default function Home() {
 			)}
 
 			{/* 左 = 進行表（何をするか）、右 = 手元の資料（どうやるか）。
-			    順番は左の 1 本だけを上から下へ読めば分かるようにする。 */}
+			    順番は左の1本だけを上から下へ読めば分かるようにする。 */}
 			{currentSheet && (
 				<Box
 					sx={{

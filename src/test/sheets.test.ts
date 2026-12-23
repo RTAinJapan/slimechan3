@@ -41,7 +41,7 @@ describe("parseScheduleSheet", () => {
 	});
 
 	it("ゲーム以外の進行行を直前ゲームの precedingEvents に紐付ける", () => {
-		// 「配信開始」は Alpha Quest(101) の前、「CM動画再生」は Gamma Gear(103) の前。
+		// 「配信開始」はAlpha Quest(101)の前、「CM動画再生」はGamma Gear(103)の前。
 		expect(games[0]!.precedingEvents).toEqual([
 			{date: "2025/08/09", time: "10:00", title: "配信開始"},
 		]);

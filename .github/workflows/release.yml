@@ -1,17 +1,17 @@
 name: Release
 
-# 次のどちらかで起動し、GitHub Release を作成する。
-# (Actions の Artifact は保持期限で消えるが、Release の添付ファイルは残る)
+# 次のどちらかで起動し、GitHub Releaseを作成する。
+# (ActionsのArtifactは保持期限で消えるが、Releaseの添付ファイルは残る)
 #
-# 1. Actions の GUI から「Run workflow」で version (例: 1.0.0) を入力
-#    → 選択したブランチの最新コミットに v1.0.0 タグを作成してリリース
-# 2. ローカルからタグを push
+# 1. ActionsのGUIから「Run workflow」でversion (例: 1.0.0)を入力
+#    → 選択したブランチの最新コミットにv1.0.0タグを作成してリリース
+# 2. ローカルからタグをpush
 #    git tag v1.0.0 && git push origin v1.0.0
 #
-# Release に添付するもの:
-# - slimechan3-vX.Y.Z.zip         … standalone 版（展開して start.cmd / start.sh で起動）
-# - slimechan3-docker-vX.Y.Z.zip  … Docker 版（production.yaml と .env.sample のみ）
-# Docker 版が取得するイメージは ghcr.io/<owner>/slimechan3:X.Y.Z として push する。
+# Releaseに添付するもの:
+# - slimechan3-vX.Y.Z.zip         … standalone版（展開してstart.cmd / start.shで起動）
+# - slimechan3-docker-vX.Y.Z.zip  … Docker版（production.yamlと.env.sampleのみ）
+# Docker版が取得するイメージはghcr.io/<owner>/slimechan3:X.Y.Zとしてpushする。
 on:
   workflow_dispatch:
     inputs:
@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # バージョンの検証とテスト。ここを通るまでイメージの push やリリースはしない。
+  # バージョンの検証とテスト。ここを通るまでイメージのpushやリリースはしない。
   verify:
     runs-on: ubuntu-latest
     outputs:
@@ -56,7 +56,7 @@ jobs:
           else
             RAW="$REF_NAME"
           fi
-          # 先頭の v は有無どちらでも受け付ける
+          # 先頭のvは有無どちらでも受け付ける
           VERSION="${RAW#v}"
           SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
           if ! printf '%s' "$VERSION" | grep -Eq "$SEMVER"; then
@@ -64,18 +64,18 @@ jobs:
             exit 1
           fi
           TAG="v$VERSION"
-          # GUI 実行時、既存タグの上書きは事故の元なので拒否する
+          # GUI実行時、既存タグの上書きは事故の元なので拒否する
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && \
              gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "::error::タグ $TAG は既に存在します。別のバージョンを指定してください。"
             exit 1
           fi
-          # 1.1.0-rc.1 のようなプレリリース版は GitHub 上でも Pre-release 扱いにする
+          # 1.1.0-rc.1のようなプレリリース版はGitHub上でもPre-release扱いにする
           case "$VERSION" in
             *-*) PRERELEASE=true ;;
             *) PRERELEASE=false ;;
           esac
-          # ghcr のイメージ名は小文字である必要がある
+          # ghcrのイメージ名は小文字である必要がある
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -93,7 +93,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  # standalone 版の zip を作成する。
+  # standalone版のzipを作成する。
   bundle:
     needs: verify
     runs-on: ubuntu-latest
@@ -104,7 +104,7 @@ jobs:
           node-version: 24.x
           cache: "npm"
       - run: npm ci
-      # バンドルに含まれる package.json にもリリース版を反映する
+      # バンドルに含まれるpackage.jsonにもリリース版を反映する
       - name: Set package version
         run: npm version "${{ needs.verify.outputs.version }}" --no-git-tag-version --allow-same-version
       - run: npm run build
@@ -112,7 +112,7 @@ jobs:
         run: |
           NAME="slimechan3-${{ needs.verify.outputs.tag }}"
           sh scripts/assemble-dist.sh "$NAME"
-          # 展開すると slimechan3-vX.Y.Z/ フォルダができる構成にする
+          # 展開するとslimechan3-vX.Y.Z/フォルダができる構成にする
           zip -qr "$NAME.zip" "$NAME"
           ls -lh "$NAME.zip"
       - uses: actions/upload-artifact@v4
@@ -122,13 +122,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # コンテナイメージをビルドして ghcr.io に push する。
+  # コンテナイメージをビルドしてghcr.ioにpushする。
   image:
     needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # イメージ内の package.json にもリリース版を反映する
+      # イメージ内のpackage.jsonにもリリース版を反映する
       - name: Set package version
         run: npm version "${{ needs.verify.outputs.version }}" --no-git-tag-version --allow-same-version
       - uses: docker/setup-buildx-action@v3
@@ -145,7 +145,7 @@ jobs:
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           TAGS="$IMAGE:$VERSION"
-          # latest は正式版のみに付ける（プレリリース版で latest を動かさない）
+          # latestは正式版のみに付ける（プレリリース版でlatestを動かさない）
           if [ "$PRERELEASE" = "false" ]; then TAGS="$TAGS,$IMAGE:latest"; fi
           echo "tags=$TAGS" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
@@ -154,7 +154,7 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: ${{ steps.tags.outputs.tags }}
-          # source ラベルでパッケージをこのリポジトリに紐付ける
+          # sourceラベルでパッケージをこのリポジトリに紐付ける
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.verify.outputs.version }}
@@ -162,7 +162,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # 成果物をそろえて GitHub Release を作成する。
+  # 成果物をそろえてGitHub Releaseを作成する。
   release:
     needs: [verify, bundle, image]
     runs-on: ubuntu-latest
@@ -180,7 +180,7 @@ jobs:
         run: |
           NAME="slimechan3-docker-$TAG"
           mkdir -p "$NAME"
-          # この版のイメージに固定した production.yaml を同梱する
+          # この版のイメージに固定したproduction.yamlを同梱する
           sed -E "s|^([[:space:]]*image:[[:space:]]*)ghcr\.io/.*$|\1$IMAGE:$VERSION|" \
             production.yaml > "$NAME/production.yaml"
           if ! grep -q "image: $IMAGE:$VERSION\$" "$NAME/production.yaml"; then
@@ -188,7 +188,7 @@ jobs:
             exit 1
           fi
           cp .env.sample "$NAME/.env.sample"
-          # サービスアカウントの鍵の置き場所（production.yaml がマウントする）
+          # サービスアカウントの鍵の置き場所（production.yamlがマウントする）
           mkdir -p "$NAME/secrets"
           cp deploy/secrets-README.txt "$NAME/secrets/README.txt"
           zip -qr "$NAME.zip" "$NAME"
@@ -202,7 +202,7 @@ jobs:
         run: |
           FLAGS="--title $TAG --generate-notes"
           if [ "$PRERELEASE" = "true" ]; then FLAGS="$FLAGS --prerelease"; fi
-          # タグが無い場合 (GUI 実行時) は、このワークフローを実行したコミットに作成される
+          # タグが無い場合(GUI実行時)は、このワークフローを実行したコミットに作成される
           gh release create "$TAG" \
             "slimechan3-$TAG.zip" \
             "slimechan3-docker-$TAG.zip" \

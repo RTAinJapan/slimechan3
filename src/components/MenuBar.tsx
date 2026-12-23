@@ -27,7 +27,7 @@ const NAV = [
 ];
 
 type Props = {
-	online?: boolean; // NodeCG の接続状態。undefined は確認中（何も出さない）
+	online?: boolean; // NodeCGの接続状態。undefinedは確認中（何も出さない）
 };
 
 export const MenuBar = ({online}: Props) => {

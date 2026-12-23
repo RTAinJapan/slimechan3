@@ -1,5 +1,5 @@
-// 進行イベント（CM・立て直し等）とゲームを 1 本の「手順の列」に並べ、
-// 未処理のものへ先頭から順位（0=今 / 1=次 / 2=その次 / 3 以降=この先）を振る純関数。
+// 進行イベント（CM・立て直し等）とゲームを1本の「手順の列」に並べ、
+// 未処理のものへ先頭から順位（0=今 / 1=次 / 2=その次 / 3以降=この先）を振る純関数。
 
 import type {Trio} from "./pointer";
 import type {Game, ScheduleEvent} from "./types";
@@ -11,7 +11,7 @@ export type FlowEvent = {
 };
 
 // ゲームと、その直前に行う進行イベントのまとまり。
-// 最終ゲーム以降の進行は game を持たないセグメントになる。
+// 最終ゲーム以降の進行はgameを持たないセグメントになる。
 export type FlowSegment = {
 	key: string;
 	events: FlowEvent[];
@@ -46,8 +46,8 @@ export const buildFlow = (
 			events: game.precedingEvents,
 			game,
 		}));
-	// 最終ゲームまで見えているときだけ、その後の進行（ED 等）を続ける。
-	// schedule に無いゲームは位置が分からないので続きを出さない。
+	// 最終ゲームまで見えているときだけ、その後の進行（ED等）を続ける。
+	// scheduleに無いゲームは位置が分からないので続きを出さない。
 	const reachesEnd =
 		!trio.currentNotInSchedule && (!trio.next || !trio.nextNext);
 	if (reachesEnd && trailingEvents.length > 0) {

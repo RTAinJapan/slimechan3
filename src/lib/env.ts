@@ -7,13 +7,11 @@ const num = (v: string | undefined, fallback: number): number => {
 
 const editSpreadsheetId = process.env.EDIT_SPREADSHEET_ID ?? "";
 
-// ヘッダの「スプレッドシートを開く」ボタン用 URL。
-// SPREADSHEET_URL 明示があればそれを、無ければ編集用 ID から編集 URL を組み立てる。
-const spreadsheetUrl =
-	process.env.SPREADSHEET_URL ??
-	(editSpreadsheetId
-		? `https://docs.google.com/spreadsheets/d/${editSpreadsheetId}/edit`
-		: "");
+// ヘッダの「スプレッドシートを開く」ボタン用URL。
+// 書き戻し先と同じシートを開くため、編集用IDから組み立てる。
+const spreadsheetUrl = editSpreadsheetId
+	? `https://docs.google.com/spreadsheets/d/${editSpreadsheetId}/edit`
+	: "";
 
 export const env = {
 	scheduleXlsxUrl: process.env.SCHEDULE_XLSX_URL ?? "",
@@ -37,8 +35,4 @@ export const env = {
 		"secrets/service-account.json",
 	editSpreadsheetId,
 	spreadsheetUrl,
-	votingSheetName: process.env.VOTING_SHEET_NAME ?? "投票",
-	votingLinkHeader: process.env.VOTING_LINK_HEADER ?? "Trackerへのリンク",
-	votingRunPkHeader: process.env.VOTING_RUNPK_HEADER ?? "runPk",
-	votingClosedHeader: process.env.VOTING_CLOSED_HEADER ?? "投票〆た",
 };

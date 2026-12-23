@@ -1,11 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {columnLetter, locateVoteCell} from "@/lib/sheets/locate";
-
-const cfg = {
-	linkHeader: "Trackerへのリンク",
-	runPkHeader: "runPk",
-	closedHeader: "投票〆た",
-};
+import {parseVotingSheet} from "@/lib/xlsx/sheets";
 
 const rows = [
 	["日付", "runPk", "RTA", "Trackerへのリンク", "公開", "投票〆た", "説明"],
@@ -50,22 +45,29 @@ describe("columnLetter", () => {
 
 describe("locateVoteCell", () => {
 	it("bid キーでリンク一致行を特定する", () => {
-		expect(locateVoteCell(rows, "bid:2980", cfg)).toEqual({
+		expect(locateVoteCell(rows, "bid:2980")).toEqual({
 			rowNumber: 3,
 			columnIndex: 5,
 			a1Column: "F",
 		});
-		expect(locateVoteCell(rows, "bid:2877", cfg)?.rowNumber).toBe(4);
+		expect(locateVoteCell(rows, "bid:2877")?.rowNumber).toBe(4);
 	});
 
 	it("run キーで runPk の n 番目を特定する", () => {
-		expect(locateVoteCell(rows, "run:970:0", cfg)?.rowNumber).toBe(2);
-		expect(locateVoteCell(rows, "run:970:1", cfg)?.rowNumber).toBe(3);
+		expect(locateVoteCell(rows, "run:970:0")?.rowNumber).toBe(2);
+		expect(locateVoteCell(rows, "run:970:1")?.rowNumber).toBe(3);
+	});
+
+	it("読み取りで得たキーから、読み取り元と同じ行を特定する", () => {
+		const read = [...parseVotingSheet(rows).values()].flat();
+		expect(read.map((v) => locateVoteCell(rows, v.key)?.rowNumber)).toEqual([
+			2, 3, 4,
+		]);
 	});
 
 	it("見つからない場合は null", () => {
-		expect(locateVoteCell(rows, "bid:9999", cfg)).toBeNull();
-		expect(locateVoteCell(rows, "run:999:0", cfg)).toBeNull();
+		expect(locateVoteCell(rows, "bid:9999")).toBeNull();
+		expect(locateVoteCell(rows, "run:999:0")).toBeNull();
 	});
 
 	it("〆列が無ければ null", () => {
@@ -73,6 +75,6 @@ describe("locateVoteCell", () => {
 			["runPk", "Trackerへのリンク"],
 			["970", "x"],
 		];
-		expect(locateVoteCell(noClosed, "bid:2980", cfg)).toBeNull();
+		expect(locateVoteCell(noClosed, "bid:2980")).toBeNull();
 	});
 });

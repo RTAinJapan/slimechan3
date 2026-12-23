@@ -17,7 +17,7 @@ const mk = (pk: number, events: string[] = []): Game => ({
 const games = [mk(1, ["配信開始"]), mk(2, ["CM", "立て直し"]), mk(3), mk(4)];
 const trailing: ScheduleEvent[] = [{title: "ED"}];
 
-// [名称, 順位] の列に展開する（null = 済み）。
+// [名称, 順位]の列に展開する（null = 済み）。
 const steps = (flow: FlowSegment[]) =>
 	flow.flatMap((s) => [
 		...s.events.map((e) => [e.event.title, e.rank] as const),
@@ -38,7 +38,7 @@ describe("buildFlow", () => {
 	});
 
 	it("NodeCG が先に次のゲームへ進んでも、その直前の進行は「今」に残る", () => {
-		// CM を流す前に NodeCG の「次へ」を押す運用。
+		// CMを流す前にNodeCGの「次へ」を押す運用。
 		expect(steps(flowAt(1)).slice(0, 4)).toEqual([
 			["配信開始", 0],
 			["G1", 1],

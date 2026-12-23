@@ -1,5 +1,5 @@
-// サニタイズ済みの fixture xlsx を生成する。
-// 実データ・実 URL は一切含めず、テスト用の架空データのみを書き出す。
+// サニタイズ済みのfixture xlsxを生成する。
+// 実データ・実URLは一切含めず、テスト用の架空データのみを書き出す。
 // 実行: node scripts/make-fixture.mjs
 
 import * as XLSX from "xlsx";
@@ -12,7 +12,7 @@ const out = resolve(__dirname, "../src/test/fixtures/sample.xlsx");
 
 const wb = XLSX.utils.book_new();
 
-// --- schedule（ヘッダ 2 行）---
+// --- schedule（ヘッダ2行）---
 // 列: 0 time,1 game,2 category,3 pkId,4 機種,5 参加形態,6 EST,7 投票有無,
 //     8 レイアウト,9 走者人数,10 解説人数,
 //     11/12 runner1, 13/14 runner2, 15/16/17 解説1, 18/19/20 解説2
@@ -48,7 +48,7 @@ const schedule = [
 	scheduleGroup,
 	scheduleHeader,
 	["2025/08/09"], // 日付区切り行
-	["10:00", "配信開始"], // 非ゲーム行（pkId 無し）
+	["10:00", "配信開始"], // 非ゲーム行（pkId無し）
 	[
 		"10:05",
 		"Alpha Quest",
@@ -62,11 +62,11 @@ const schedule = [
 		"1",
 		"1",
 		"runner_a",
-		"", // schedule に Discord 無し → 走者Discord シートから補完されることを検証
+		"", // scheduleにDiscord無し → 走者Discordシートから補完されることを検証
 		"",
 		"",
 		"comm_a",
-		"", // schedule に Discord 無し → 解説一覧から補完されることを検証
+		"", // scheduleにDiscord無し → 解説一覧から補完されることを検証
 		"オフライン（会場での参加）",
 	],
 	[
@@ -86,7 +86,7 @@ const schedule = [
 		"runner_c",
 		"disc_c",
 	],
-	["11:25", "CM動画再生"], // ゲーム以外の進行イベント（Gamma Gear の直前）
+	["11:25", "CM動画再生"], // ゲーム以外の進行イベント（Gamma Gearの直前）
 	[
 		"11:30",
 		"Gamma Gear",
@@ -227,7 +227,7 @@ XLSX.utils.book_append_sheet(
 	"タイマータイミング",
 );
 
-// --- 追加情報フォーム（102 の timing を補完）---
+// --- 追加情報フォーム（102のtimingを補完）---
 const timerExtra = [
 	[
 		"categoryId",
@@ -279,7 +279,7 @@ XLSX.utils.book_append_sheet(
 	"解説一覧",
 );
 
-// --- 解説生（103 の解説者を「- {pk}」末尾で紐付け）---
+// --- 解説生（103の解説者を「- {pk}」末尾で紐付け）---
 const commentaryRaw = [
 	[
 		"タイムスタンプ",

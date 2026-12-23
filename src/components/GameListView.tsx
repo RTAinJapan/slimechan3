@@ -47,7 +47,7 @@ export const GameListView = ({
 		</TableRow>
 	);
 
-	// 連続する進行イベントは 1 行にまとめて表示する。
+	// 連続する進行イベントは1行にまとめて表示する。
 	const eventsRow = (
 		entry: Extract<TimelineEntry, {kind: "events"}>,
 		i: number,

@@ -2,25 +2,25 @@ services:
   slimechan3:
     build: .
     image: slimechan3
-    # 環境変数は .env から読み込む（.env はコミットしない。.env.sample を参照）。
+    # 環境変数は.envから読み込む（.envはコミットしない。.env.sampleを参照）。
     env_file:
       - .env
-    # コンテナ内の待受ポートは 3000 に固定する。.env の PORT は公開するホスト側の
-    # ポートとして使う（env_file 経由でコンテナに渡ると待受ポートまで変わり、
-    # 下の ports の対応がずれて接続できなくなるため、ここで上書きする）。
+    # コンテナ内の待受ポートは3000に固定する。.envのPORTは公開するホスト側の
+    # ポートとして使う（env_file経由でコンテナに渡ると待受ポートまで変わり、
+    # 下のportsの対応がずれて接続できなくなるため、ここで上書きする）。
     environment:
       PORT: "3000"
     ports:
       - "${PORT:-3000}:3000"
-    # 同 PC（ホスト）で動く NodeCG に host.docker.internal で到達できるようにする。
-    # Linux でも host-gateway により解決可能。
+    # 同PC（ホスト）で動くNodeCGにhost.docker.internalで到達できるようにする。
+    # Linuxでもhost-gatewayにより解決可能。
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # 投票〆トグルの状態を再起動後も保持する。
     volumes:
       - slimechan3-data:/app/data
       # 投票〆の書き戻しに使うサービスアカウントの鍵（任意）。
-      # このファイルと同じ場所の secrets/service-account.json を読む。
+      # このファイルと同じ場所のsecrets/service-account.jsonを読む。
       - ./secrets:/app/secrets:ro
     restart: unless-stopped
 

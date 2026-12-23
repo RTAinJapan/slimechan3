@@ -22,8 +22,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # standalone 出力を「展開してそのまま実行できる」ディレクトリ構成に組み立てる。
-      # (.next/static と public は standalone 配下に配置しないと配信されない)
+      # standalone出力を「展開してそのまま実行できる」ディレクトリ構成に組み立てる。
+      # (.next/staticとpublicはstandalone配下に配置しないと配信されない)
       - name: Assemble runnable standalone bundle
         run: sh scripts/assemble-dist.sh dist
       - name: Upload standalone bundle
@@ -31,6 +31,6 @@ jobs:
         with:
           name: slimechan3-standalone
           path: dist
-          # .next / .env.sample などドット始まりを含めるために必須
+          # .next / .env.sampleなどドット始まりを含めるために必須
           include-hidden-files: true
           if-no-files-found: error

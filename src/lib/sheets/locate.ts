@@ -1,15 +1,11 @@
-// 「投票」シートの行・列を特定する純関数（I/O なし）。
+// 「投票」シートの行・列を特定する純関数（I/Oなし）。
 
-export type VoteCellConfig = {
-	linkHeader: string;
-	runPkHeader: string;
-	closedHeader: string;
-};
+import {VOTING_HEADER} from "@/lib/xlsx/sheets";
 
 export type VoteCellLocation = {
-	rowNumber: number; // 1-based の行番号
-	columnIndex: number; // 0-based の列番号
-	a1Column: string; // A1 列記号
+	rowNumber: number; // 1-basedの行番号
+	columnIndex: number; // 0-basedの列番号
+	a1Column: string; // A1列記号
 };
 
 // クライアントへ配信する公開設定。秘密情報は含めない。
@@ -18,7 +14,7 @@ export type ClientConfig = {
 	sheetWriteEnabled: boolean; // 投票〆のスプレッドシート書き戻しが有効か
 };
 
-// 0-based の列番号を A1 列記号（A, B, ..., Z, AA, ...）に変換する。
+// 0-basedの列番号をA1列記号（A, B, ..., Z, AA, ...）に変換する。
 export const columnLetter = (index0: number): string => {
 	let n = index0;
 	let s = "";
@@ -29,22 +25,21 @@ export const columnLetter = (index0: number): string => {
 	return s;
 };
 
-// Voting.key（bid:{id} もしくは run:{pk}:{idx}）から、書き換える「投票〆た」セルを特定する。
+// Voting.key（bid:{id}もしくはrun:{pk}:{idx}）から、書き換える「投票〆た」セルを特定する。
 export const locateVoteCell = (
 	rows: string[][],
 	key: string,
-	cfg: VoteCellConfig,
 ): VoteCellLocation | null => {
 	const header = rows[0] ?? [];
 	const colOf = (name: string) =>
 		header.findIndex((h) => (h ?? "").trim() === name);
-	const closedCol = colOf(cfg.closedHeader);
+	const closedCol = colOf(VOTING_HEADER.closed);
 	if (closedCol < 0) return null;
 
 	let targetRow = -1;
 	if (key.startsWith("bid:")) {
 		const id = key.slice(4);
-		const linkCol = colOf(cfg.linkHeader);
+		const linkCol = colOf(VOTING_HEADER.link);
 		if (linkCol < 0 || !/^\d+$/.test(id)) return null;
 		const re = new RegExp(`/bid/${id}(?:\\D|$)`);
 		for (let r = 1; r < rows.length; r++) {
@@ -57,7 +52,7 @@ export const locateVoteCell = (
 		const parts = key.split(":");
 		const pk = Number(parts[1]);
 		const want = Number(parts[2]);
-		const pkCol = colOf(cfg.runPkHeader);
+		const pkCol = colOf(VOTING_HEADER.runPk);
 		if (pkCol < 0 || !Number.isFinite(pk) || !Number.isFinite(want))
 			return null;
 		let occurrence = 0;

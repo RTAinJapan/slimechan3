@@ -13,15 +13,15 @@ const fetcher = async (url: string) => {
 	return res.json();
 };
 
-// xlsx は更新頻度が低いので 30 秒間隔。
+// xlsxは更新頻度が低いので30秒間隔。
 export const useGames = () =>
 	useSWR<GamesData>("/api/games", fetcher, {
 		refreshInterval: 30_000,
 		revalidateOnFocus: false,
 	});
 
-// NodeCG ポインタ。SSE(/api/pointer/stream) で変化を即時受信し、
-// SSE 不通時の保険として 15 秒間隔のポーリングを併用する。連動 OFF 時は停止。
+// NodeCGポインタ。SSE(/api/pointer/stream)で変化を即時受信し、
+// SSE不通時の保険として15秒間隔のポーリングを併用する。連動OFF時は停止。
 export const usePointerLive = (enabled: boolean): Pointer | undefined => {
 	const {data: polled} = useSWR<Pointer>(
 		enabled ? "/api/pointer" : null,
@@ -43,8 +43,8 @@ export const usePointerLive = (enabled: boolean): Pointer | undefined => {
 				// 壊れたイベントは無視する。
 			}
 		};
-		// 切断中は古い SSE 値を捨ててポーリング値へフォールバックする。
-		// 再接続は EventSource が自動で行う。
+		// 切断中は古いSSE値を捨ててポーリング値へフォールバックする。
+		// 再接続はEventSourceが自動で行う。
 		es.onerror = () => setSse(undefined);
 		return () => es.close();
 	}, [enabled]);
@@ -52,7 +52,7 @@ export const usePointerLive = (enabled: boolean): Pointer | undefined => {
 	return sse ?? polled;
 };
 
-// 投票項目の進捗（Tracker）。bid 単位 7 秒キャッシュなので ~7 秒間隔で十分。
+// 投票項目の進捗（Tracker）。bid単位7秒キャッシュなので ~7秒間隔で十分。
 export const useBidProgress = (ids: number[]) => {
 	const sorted = [...new Set(ids)].sort((a, b) => a - b);
 	const key = sorted.length ? `/api/bids?ids=${sorted.join(",")}` : null;
@@ -75,7 +75,7 @@ export const useClientConfig = () =>
 		revalidateOnFocus: false,
 	});
 
-// 現在時刻。SSR とのズレを避けるため、マウント前は 0 を返す。
+// 現在時刻。SSRとのズレを避けるため、マウント前は0を返す。
 export const useNow = (intervalMs = 10_000): number => {
 	const [nowMs, setNowMs] = useState(0);
 	useEffect(() => {
@@ -88,7 +88,7 @@ export const useNow = (intervalMs = 10_000): number => {
 
 const LS_DONE = "slimechan3:doneSteps";
 
-// 「済んだ」にした進行。リロードや NodeCG の切り替えをまたいで手順の位置を
+// 「済んだ」にした進行。リロードやNodeCGの切り替えをまたいで手順の位置を
 // 失わないよう、このブラウザに保存する。
 export const useDoneSteps = (nowMs: number) => {
 	const [record, setRecord] = useState<DoneRecord>({});

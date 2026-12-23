@@ -1,9 +1,10 @@
-// サービスアカウントで Google Sheets の「投票〆た」セルだけを書き換える。
-// fetch と現在時刻を引数で受け取り、I/O を差し替えて単体テストできるようにしている
-// （server-only を import しないこと）。
+// サービスアカウントでGoogle Sheetsの「投票〆た」セルだけを書き換える。
+// fetchと現在時刻を引数で受け取り、I/Oを差し替えて単体テストできるようにしている
+// （server-onlyをimportしないこと）。
 
 import {createSign} from "node:crypto";
-import {locateVoteCell, type VoteCellConfig} from "./locate";
+import {SHEET} from "@/lib/xlsx/sheets";
+import {locateVoteCell} from "./locate";
 
 const SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token";
@@ -15,14 +16,9 @@ export type ServiceAccountKey = {
 	token_uri?: string;
 };
 
-export type SheetTarget = VoteCellConfig & {
-	spreadsheetId: string;
-	sheetName: string;
-};
-
 type FetchLike = typeof fetch;
 
-// Google Cloud からダウンロードした鍵 JSON を検証して取り出す。
+// Google Cloudからダウンロードした鍵JSONを検証して取り出す。
 export const parseServiceAccountKey = (json: string): ServiceAccountKey => {
 	let parsed: unknown;
 	try {
@@ -50,7 +46,7 @@ export const parseServiceAccountKey = (json: string): ServiceAccountKey => {
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
-// OAuth 2.0 JWT Bearer フロー用の署名付きアサーション（RS256）を作る。
+// OAuth 2.0 JWT Bearerフロー用の署名付きアサーション（RS256）を作る。
 export const buildJwtAssertion = (
 	key: ServiceAccountKey,
 	nowSec: number,
@@ -120,16 +116,16 @@ export const createSheetsWriter = (
 		return cached.token;
 	};
 
-	// 「投票」シートを読んで対象行を特定し、その「投票〆た」セル 1 つだけを更新する。
+	// 「投票」シートを読んで対象行を特定し、その「投票〆た」セル1つだけを更新する。
 	const writeVoteClosed = async (
-		target: SheetTarget,
+		spreadsheetId: string,
 		voteKey: string,
 		closed: boolean,
 	): Promise<void> => {
 		const token = await getToken();
 		const auth = {Authorization: `Bearer ${token}`};
-		const base = `${SHEETS_API}/${encodeURIComponent(target.spreadsheetId)}/values`;
-		const quotedSheet = `'${target.sheetName.replace(/'/g, "''")}'`;
+		const base = `${SHEETS_API}/${encodeURIComponent(spreadsheetId)}/values`;
+		const quotedSheet = `'${SHEET.voting}'`;
 
 		const readRes = await fetchImpl(
 			`${base}/${encodeURIComponent(quotedSheet)}?majorDimension=ROWS`,
@@ -141,7 +137,7 @@ export const createSheetsWriter = (
 			);
 		}
 		const data = (await readRes.json()) as {values?: string[][]};
-		const loc = locateVoteCell(data.values ?? [], voteKey, target);
+		const loc = locateVoteCell(data.values ?? [], voteKey);
 		if (!loc) throw new Error("書き戻し対象の行が見つかりません");
 
 		const a1 = `${quotedSheet}!${loc.a1Column}${loc.rowNumber}`;

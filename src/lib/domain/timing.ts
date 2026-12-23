@@ -1,4 +1,4 @@
-// 予定時刻を「N 分後 / N 分遅れ」のような相対表現にする純関数。
+// 予定時刻を「N分後 / N分遅れ」のような相対表現にする純関数。
 // 時計と予定の引き算を頭の中でさせないためのもの。
 
 import {parseScheduleDateTime} from "./pointer";
@@ -22,8 +22,8 @@ export const formatMinutes = (min: number): string => {
 	return m === 0 ? `${h}時間` : `${h}時間${m}分`;
 };
 
-// 残り（正）・超過（負）の分。nowMs=0 は時刻未取得。
-// 残りは切り上げ、超過は切り捨て（予定時刻から 1 分間は 0 になる）。
+// 残り（正）・超過（負）の分。nowMs=0は時刻未取得。
+// 残りは切り上げ、超過は切り捨て（予定時刻から1分間は0になる）。
 const minutesUntil = (targetMs: number, nowMs: number): number | null => {
 	if (!nowMs) return null;
 	const diff = Math.ceil((targetMs - nowMs) / MINUTE_MS);
@@ -42,7 +42,7 @@ export const startTiming = (
 	return diff < 0 ? `${formatMinutes(-diff)}遅れ` : "予定時刻";
 };
 
-// 時刻の書かれていない進行（MSF 動画など）: 続くゲームの開始予定までの猶予。
+// 時刻の書かれていない進行（MSF動画など）: 続くゲームの開始予定までの猶予。
 export const deadlineTiming = (
 	nextGame: Pick<Game, "date" | "time">,
 	nowMs: number,

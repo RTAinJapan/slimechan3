@@ -1,6 +1,6 @@
 #!/bin/sh
-# `npm run build` 後の standalone 出力を「展開してそのまま実行できる」構成に組み立てる。
-# .next/static と public は standalone 配下に置かないと配信されない。
+# `npm run build`後のstandalone出力を「展開してそのまま実行できる」構成に組み立てる。
+# .next/staticとpublicはstandalone配下に置かないと配信されない。
 # 使い方: sh scripts/assemble-dist.sh <出力ディレクトリ>
 set -eu
 

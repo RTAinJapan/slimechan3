@@ -83,26 +83,27 @@ cp .env.sample .env
 
 ### 基本
 
-| 変数                 | 必須 | 既定値                      | 説明                                                                                                   |
-| -------------------- | ---- | --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `SCHEDULE_XLSX_URL`  | ○    | なし                        | スプレッドシート（xlsx）の公開 URL                                                                     |
-| `NODECG_URL`         |      | `http://localhost:9090`     | NodeCG の URL。Docker 版から同じ PC の NodeCG に接続する場合は `http://host.docker.internal:9090`      |
-| `NODECG_BUNDLE`      |      | `rtainjapan-layouts`        | NodeCG の bundle 名                                                                                    |
-| `NODECG_TOKEN`       |      | なし                        | NodeCG のログインセキュリティが有効な場合のみ設定する                                                  |
-| `TRACKER_API_BASE`   |      | `https://tracker.rtain.jp`  | 投票の進捗を取得する Tracker の URL                                                                    |
-| `SPREADSHEET_URL`    |      | なし                        | 画面の「スプレッドシート」ボタンで開く URL。未設定なら `EDIT_SPREADSHEET_ID` のシートを開く            |
-| `PORT`               |      | `3000`                      | ブラウザで開くポート。**standalone 版では `.env` に書いても効かない**（[変更方法](#ポートを変更する)） |
-| `XLSX_POLL_MS`       |      | `60000`                     | スプレッドシートの再取得間隔（ミリ秒）                                                                 |
-| `BID_CACHE_MS`       |      | `7000`                      | 投票の進捗を再利用する時間（ミリ秒）                                                                   |
-| `VOTE_OVERRIDE_FILE` |      | `.data/vote-overrides.json` | 投票〆の状態の保存先。Docker 版では `.env.sample` の値から変更しない                                   |
+| 変数                  | 必須 | 既定値                      | 説明                                                                                                                                                                  |
+| --------------------- | ---- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SCHEDULE_XLSX_URL`   | ○    | なし                        | スプレッドシート（xlsx）の公開 URL                                                                                                                                    |
+| `NODECG_URL`          |      | `http://localhost:9090`     | NodeCG の URL。Docker 版から同じ PC の NodeCG に接続する場合は `http://host.docker.internal:9090`                                                                     |
+| `NODECG_BUNDLE`       |      | `rtainjapan-layouts`        | NodeCG の bundle 名                                                                                                                                                   |
+| `NODECG_TOKEN`        |      | なし                        | NodeCG のログインセキュリティが有効な場合のみ設定する                                                                                                                 |
+| `TRACKER_API_BASE`    |      | `https://tracker.rtain.jp`  | 投票の進捗を取得する Tracker の URL                                                                                                                                   |
+| `EDIT_SPREADSHEET_ID` |      | なし                        | 編集用スプレッドシートの ID。編集用シートの URL の `/spreadsheets/d/` と `/edit` の間の部分。画面の「スプレッドシート」ボタンで開くシートと、投票〆の書き戻し先になる |
+| `PORT`                |      | `3000`                      | ブラウザで開くポート。**standalone 版では `.env` に書いても効かない**（[変更方法](#ポートを変更する)）                                                                |
+| `XLSX_POLL_MS`        |      | `60000`                     | スプレッドシートの再取得間隔（ミリ秒）                                                                                                                                |
+| `BID_CACHE_MS`        |      | `7000`                      | 投票の進捗を再利用する時間（ミリ秒）                                                                                                                                  |
+| `VOTE_OVERRIDE_FILE`  |      | `.data/vote-overrides.json` | 投票〆の状態の保存先。Docker 版では `.env.sample` の値から変更しない                                                                                                  |
 
 ### 投票〆の書き戻し
 
-| 変数                              | 既定値                         | 説明                                                                         |
-| --------------------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
-| `EDIT_SPREADSHEET_ID`             | なし                           | 編集用スプレッドシートの ID。URL の `/spreadsheets/d/` と `/edit` の間の部分 |
-| `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` | `secrets/service-account.json` | 鍵ファイルの場所。変える場合のみ設定する                                     |
-| `GOOGLE_SERVICE_ACCOUNT_KEY`      | なし                           | 鍵ファイルを置けない場合に、鍵の JSON を 1 行にして設定する                  |
+`EDIT_SPREADSHEET_ID` と鍵の両方を設定したときだけ書き戻す。
+
+| 変数                              | 既定値                         | 説明                                                        |
+| --------------------------------- | ------------------------------ | ----------------------------------------------------------- |
+| `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` | `secrets/service-account.json` | 鍵ファイルの場所。変える場合のみ設定する                    |
+| `GOOGLE_SERVICE_ACCOUNT_KEY`      | なし                           | 鍵ファイルを置けない場合に、鍵の JSON を 1 行にして設定する |
 
 ## 起動・停止
 
@@ -200,7 +201,7 @@ docker compose -f production.yaml down
 - **NodeCG連動**: OFF にすると、表示するゲームを手動で選べる。NodeCG に接続できないときも
   手動で選べる。
 - **シート取得済み / シート取得失敗**: マウスを重ねると最終取得時刻が出る。
-- **スプレッドシート**: シートを別タブで開く（URL を設定している場合のみ表示）。
+- **スプレッドシート**: シートを別タブで開く（`EDIT_SPREADSHEET_ID` を設定している場合のみ表示）。
 - **ボランティア時間割** / **ゲーム一覧**: それぞれの画面を開く。ゲーム一覧の
   「現在に設定」を押すと、NodeCG 連動が OFF になり、そのゲームが表示される。
 - 右端のアイコンでライト / ダークテーマを切り替える。

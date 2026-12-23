@@ -8,12 +8,10 @@ const num = (v: string | undefined, fallback: number): number => {
 const editSpreadsheetId = process.env.EDIT_SPREADSHEET_ID ?? "";
 
 // ヘッダの「スプレッドシートを開く」ボタン用 URL。
-// SPREADSHEET_URL 明示があればそれを、無ければ編集用 ID から編集 URL を組み立てる。
-const spreadsheetUrl =
-	process.env.SPREADSHEET_URL ??
-	(editSpreadsheetId
-		? `https://docs.google.com/spreadsheets/d/${editSpreadsheetId}/edit`
-		: "");
+// 書き戻し先と同じシートを開くため、編集用 ID から組み立てる。
+const spreadsheetUrl = editSpreadsheetId
+	? `https://docs.google.com/spreadsheets/d/${editSpreadsheetId}/edit`
+	: "";
 
 export const env = {
 	scheduleXlsxUrl: process.env.SCHEDULE_XLSX_URL ?? "",

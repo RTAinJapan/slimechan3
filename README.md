@@ -76,7 +76,7 @@ cp .env.sample .env
 画面で付けた「投票〆」に合わせて、Trackerの投票の受付も締め切りたい場合だけ行う。
 
 1. Trackerの管理画面で、slimechan3専用のユーザーを作る。パスワードは長い英数字にする（`$`や`#`などの記号は`.env`で別の意味になるため使わない）。
-2. ユーザー権限に`tracker | bid | Can change bid`だけを付ける。「スタッフ権限」「スーパーユーザー権限」は付けない。
+2. ユーザー権限に`Donation Tracker | bid | Can change bid`だけを付ける。「スタッフ権限」「スーパーユーザー権限」は付けない。
 3. `.env`の`TRACKER_USER`と`TRACKER_PASSWORD`に、作ったユーザーを設定する。
 
 設定すると、**slimechan3の画面を開ける人は誰でもTrackerの投票を〆られる**。slimechan3にはログインが無いので、配信席のネットワークの外から開けないようにする。

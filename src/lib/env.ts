@@ -37,8 +37,4 @@ export const env = {
 		"secrets/service-account.json",
 	editSpreadsheetId,
 	spreadsheetUrl,
-	votingSheetName: process.env.VOTING_SHEET_NAME ?? "投票",
-	votingLinkHeader: process.env.VOTING_LINK_HEADER ?? "Trackerへのリンク",
-	votingRunPkHeader: process.env.VOTING_RUNPK_HEADER ?? "runPk",
-	votingClosedHeader: process.env.VOTING_CLOSED_HEADER ?? "投票〆た",
 };

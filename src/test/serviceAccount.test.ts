@@ -72,13 +72,7 @@ describe("createSheetsWriter", () => {
 			"FALSE",
 		],
 	];
-	const target = {
-		spreadsheetId: "SHEET_ID",
-		sheetName: "投票",
-		linkHeader: "Trackerへのリンク",
-		runPkHeader: "runPk",
-		closedHeader: "投票〆た",
-	};
+	const spreadsheetId = "SHEET_ID";
 
 	const fakeFetch = (calls: {url: string; init?: RequestInit}[]) =>
 		(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -94,7 +88,7 @@ describe("createSheetsWriter", () => {
 	it("対象行の「投票〆た」セル 1 つだけを PUT する", async () => {
 		const calls: {url: string; init?: RequestInit}[] = [];
 		const writer = createSheetsWriter(key, fakeFetch(calls));
-		await writer.writeVoteClosed(target, "bid:2980", true);
+		await writer.writeVoteClosed(spreadsheetId, "bid:2980", true);
 
 		const put = calls.filter((c) => c.init?.method === "PUT");
 		expect(put).toHaveLength(1);
@@ -111,8 +105,8 @@ describe("createSheetsWriter", () => {
 	it("アクセストークンは有効期限内なら再利用する", async () => {
 		const calls: {url: string; init?: RequestInit}[] = [];
 		const writer = createSheetsWriter(key, fakeFetch(calls));
-		await writer.writeVoteClosed(target, "bid:2980", true);
-		await writer.writeVoteClosed(target, "bid:2983", false);
+		await writer.writeVoteClosed(spreadsheetId, "bid:2980", true);
+		await writer.writeVoteClosed(spreadsheetId, "bid:2983", false);
 		expect(calls.filter((c) => c.url.includes("oauth2"))).toHaveLength(1);
 	});
 
@@ -120,7 +114,7 @@ describe("createSheetsWriter", () => {
 		const calls: {url: string; init?: RequestInit}[] = [];
 		const writer = createSheetsWriter(key, fakeFetch(calls));
 		await expect(
-			writer.writeVoteClosed(target, "bid:9999", true),
+			writer.writeVoteClosed(spreadsheetId, "bid:9999", true),
 		).rejects.toThrow("書き戻し対象の行が見つかりません");
 		expect(calls.some((c) => c.init?.method === "PUT")).toBe(false);
 	});
@@ -137,7 +131,7 @@ describe("createSheetsWriter", () => {
 		}) as typeof fetch;
 		const writer = createSheetsWriter(key, failing);
 		await expect(
-			writer.writeVoteClosed(target, "bid:2980", true),
+			writer.writeVoteClosed(spreadsheetId, "bid:2980", true),
 		).rejects.toThrow("403: The caller does not have permission");
 	});
 });

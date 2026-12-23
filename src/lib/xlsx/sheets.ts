@@ -25,6 +25,14 @@ export const SHEET = {
 	backup: "バックアップ",
 } as const;
 
+// 「投票」シートの見出し。読み取りと投票〆の書き戻し（lib/sheets）は同じ列を
+// 見る必要があるため、必ずこの定数を共有する。
+export const VOTING_HEADER = {
+	runPk: "runPk",
+	link: "Trackerへのリンク",
+	closed: "投票〆た",
+} as const;
+
 export type RawRow = (string | null)[];
 export type RawWorkbook = Record<string, RawRow[]>;
 
@@ -228,9 +236,9 @@ export const parseVotingSheet = (rows: RawRow[]): Map<number, Voting[]> => {
 	const map = headerMap(rows);
 	for (let r = 1; r < rows.length; r++) {
 		const row = rows[r] ?? [];
-		const pk = toNum(cell(row, map, "runPk"));
+		const pk = toNum(cell(row, map, VOTING_HEADER.runPk));
 		if (pk === undefined) continue;
-		const trackerLink = cell(row, map, "Trackerへのリンク");
+		const trackerLink = cell(row, map, VOTING_HEADER.link);
 		const bidId = bidIdFromLink(trackerLink);
 		const list = out.get(pk) ?? [];
 		const key =
@@ -241,7 +249,7 @@ export const parseVotingSheet = (rows: RawRow[]): Map<number, Voting[]> => {
 			rta: cell(row, map, "RTA"),
 			trackerLink,
 			isPublic: toBool(cell(row, map, "公開")),
-			closed: toBool(cell(row, map, "投票〆た")),
+			closed: toBool(cell(row, map, VOTING_HEADER.closed)),
 			description: cell(row, map, "説明"),
 			closeTiming: cell(row, map, "〆タイミング"),
 		});

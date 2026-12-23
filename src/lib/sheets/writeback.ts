@@ -50,17 +50,7 @@ export const writeVoteClosedToSheet = async (
 	try {
 		const w = getWriter();
 		if (!w) return {sync: "disabled"};
-		await w.writeVoteClosed(
-			{
-				spreadsheetId: env.editSpreadsheetId,
-				sheetName: env.votingSheetName,
-				linkHeader: env.votingLinkHeader,
-				runPkHeader: env.votingRunPkHeader,
-				closedHeader: env.votingClosedHeader,
-			},
-			voteKey,
-			closed,
-		);
+		await w.writeVoteClosed(env.editSpreadsheetId, voteKey, closed);
 		return {sync: "ok"};
 	} catch (e) {
 		const message = e instanceof Error ? e.message : "不明なエラー";

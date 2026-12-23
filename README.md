@@ -103,10 +103,6 @@ cp .env.sample .env
 | `EDIT_SPREADSHEET_ID`             | なし                           | 編集用スプレッドシートの ID。URL の `/spreadsheets/d/` と `/edit` の間の部分 |
 | `GOOGLE_SERVICE_ACCOUNT_KEY_FILE` | `secrets/service-account.json` | 鍵ファイルの場所。変える場合のみ設定する                                     |
 | `GOOGLE_SERVICE_ACCOUNT_KEY`      | なし                           | 鍵ファイルを置けない場合に、鍵の JSON を 1 行にして設定する                  |
-| `VOTING_SHEET_NAME`               | `投票`                         | 書き戻し先のシート名                                                         |
-| `VOTING_LINK_HEADER`              | `Trackerへのリンク`            | 書き戻し先の行を探すのに使う、Tracker のリンクの列の見出し                   |
-| `VOTING_RUNPK_HEADER`             | `runPk`                        | 書き戻し先の行を探すのに使う、ゲームの pk の列の見出し                       |
-| `VOTING_CLOSED_HEADER`            | `投票〆た`                     | 書き戻す列の見出し                                                           |
 
 ## 起動・停止
 

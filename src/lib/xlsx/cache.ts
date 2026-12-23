@@ -38,7 +38,7 @@ export const getGamesData = async (): Promise<GamesData> => {
 			cache = await load();
 			return cache;
 		} catch (e) {
-			// 取得失敗時は直近キャッシュを stale として返す（無ければ throw）。
+			// 取得失敗時は直近キャッシュをstaleとして返す（無ければthrow）。
 			if (cache) {
 				cache = {...cache, stale: true};
 				return cache;

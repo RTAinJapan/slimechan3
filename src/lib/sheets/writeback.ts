@@ -10,8 +10,8 @@ import {
 } from "./serviceAccount";
 
 // 投票〆のスプレッドシート書き戻し（サービスアカウント、サーバー側）。
-// 鍵は GOOGLE_SERVICE_ACCOUNT_KEY（JSON 文字列）か、
-// GOOGLE_SERVICE_ACCOUNT_KEY_FILE（既定 secrets/service-account.json）から読む。
+// 鍵はGOOGLE_SERVICE_ACCOUNT_KEY（JSON文字列）か、
+// GOOGLE_SERVICE_ACCOUNT_KEY_FILE（既定secrets/service-account.json）から読む。
 
 export type SyncResult =
 	{sync: "ok"} | {sync: "disabled"} | {sync: "error"; syncError: string};
@@ -35,7 +35,7 @@ const getWriter = () => {
 	return writer;
 };
 
-// 書き戻しが設定されているか（スプレッドシート ID と鍵の両方があるか）。
+// 書き戻しが設定されているか（スプレッドシートIDと鍵の両方があるか）。
 export const isSheetWriteEnabled = (): boolean => {
 	if (!env.editSpreadsheetId) return false;
 	if (env.serviceAccountKeyJson) return true;

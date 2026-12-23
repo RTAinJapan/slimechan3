@@ -16,7 +16,7 @@ import type {VoteOverrides} from "@/lib/domain/types";
 import {countOpenVotes} from "@/lib/domain/votes";
 import {NUMERIC_FONT} from "@/lib/theme";
 
-// RTA のタイマーの区間リストにならった進行表。上から下へ 1 本に並べ、
+// RTAのタイマーの区間リストにならった進行表。上から下へ1本に並べ、
 // 「今」の帯だけが行を下りていく。行の順番は動かない。
 
 const RANK_LABEL = ["今", "次", "その次"];
@@ -105,7 +105,7 @@ export const FlowList = ({
 		return out;
 	});
 
-	// 「済んだ」を押すと次の行のボタンが近くへ来る。勢いで 2 回押しても
+	// 「済んだ」を押すと次の行のボタンが近くへ来る。勢いで2回押しても
 	// 続きの手順まで済みにならないよう、直後の操作は受け付けない。
 	const lastDoneAt = useRef(0);
 	const markDone = (key: string) => {

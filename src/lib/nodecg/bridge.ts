@@ -4,8 +4,8 @@ import {io, type Socket} from "socket.io-client";
 import {env} from "@/lib/env";
 import type {Pointer} from "./types";
 
-// NodeCG 2.x (socket.io v4) へサーバーから接続し、current-run / next-run を購読する。
-// 必要なのは pk だけなので、operation の厳密適用はせず「値を再取得」で更新する。
+// NodeCG 2.x (socket.io v4)へサーバーから接続し、current-run / next-runを購読する。
+// 必要なのはpkだけなので、operationの厳密適用はせず「値を再取得」で更新する。
 
 type RunLike = {pk?: number} | null;
 type ReplicantOp = {path: string; method: string; args?: {newValue?: unknown}};
@@ -24,7 +24,7 @@ let state: Pointer = {
 	lastUpdate: null,
 };
 
-// SSE 配信用の変更通知。currentPk / nextPk / online が実際に変わった時だけ呼ぶ
+// SSE配信用の変更通知。currentPk / nextPk / onlineが実際に変わった時だけ呼ぶ
 // （再接続リトライのたびに通知してクライアントを起こさないため）。
 type PointerListener = (p: Pointer) => void;
 const listeners = new Set<PointerListener>();
@@ -76,8 +76,8 @@ const refresh = () => {
 
 const ensure = () => {
 	if (socket) return;
-	// NodeCG は単独で再起動しうる。起動順に依存せず、未接続でも一定間隔で
-	// 自動再接続し続ける（初回接続失敗も socket.io が再試行する）。
+	// NodeCGは単独で再起動しうる。起動順に依存せず、未接続でも一定間隔で
+	// 自動再接続し続ける（初回接続失敗もsocket.ioが再試行する）。
 	const s = io(env.nodecgUrl, {
 		reconnection: true,
 		reconnectionAttempts: Infinity,
@@ -121,7 +121,7 @@ export const getPointer = (): Pointer => {
 	return state;
 };
 
-// ポインタ変化の購読（SSE 用）。解除関数を返す。
+// ポインタ変化の購読（SSE用）。解除関数を返す。
 export const subscribePointer = (listener: PointerListener): (() => void) => {
 	ensure();
 	listeners.add(listener);

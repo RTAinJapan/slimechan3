@@ -21,11 +21,11 @@ const ThemeModeContext = createContext<ThemeModeCtx>({
 export const useThemeMode = () => useContext(ThemeModeContext);
 
 type AppStateCtx = {
-	linked: boolean; // NodeCG 連動 ON/OFF
+	linked: boolean; // NodeCG連動ON/OFF
 	setLinked: (v: boolean) => void;
-	manualPk: number | null; // 連動 OFF 時に手動選択した pk
+	manualPk: number | null; // 連動OFF時に手動選択したpk
 	setManualPk: (pk: number | null) => void;
-	lastPk: number | null; // NodeCG から最後に取得できた現在のゲーム
+	lastPk: number | null; // NodeCGから最後に取得できた現在のゲーム
 	setLastPk: (pk: number) => void;
 };
 const AppStateContext = createContext<AppStateCtx>({
@@ -50,7 +50,7 @@ export const Providers = ({children}: {children: ReactNode}) => {
 	const [manualPk, setManualPkState] = useState<number | null>(null);
 	const [lastPk, setLastPkState] = useState<number | null>(null);
 
-	// マウント後にローカル設定 / OS のテーマ設定を反映する。
+	// マウント後にローカル設定 / OSのテーマ設定を反映する。
 	useEffect(() => {
 		const savedMode = localStorage.getItem(LS_MODE) as ThemeMode | null;
 		if (savedMode === "light" || savedMode === "dark") {

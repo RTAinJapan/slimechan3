@@ -90,7 +90,7 @@ describe("estimateCurrentPk", () => {
 		mk(2, 1, "B", "2025/08/09", "11:00"),
 		mk(3, 2, "C", "2025/08/09", "12:00"),
 	];
-	// now は JST 明示の絶対時刻で与える（runner の TZ に依存しないため）。
+	// nowはJST明示の絶対時刻で与える（runnerのTZに依存しないため）。
 	const jst = (iso: string) => new Date(iso);
 
 	it("now 以前で最も遅い開始のゲームを現在とする", () => {

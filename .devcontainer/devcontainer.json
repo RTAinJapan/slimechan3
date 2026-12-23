@@ -13,7 +13,7 @@
 		}
 	},
 	"remoteEnv": {
-		"// host の NodeCG に届かせるには .env.local で次を指定する": "",
+		"// hostのNodeCGに届かせるには.env.localで次を指定する": "",
 		"// NODECG_URL": "http://host.docker.internal:9090"
 	}
 }

@@ -1,6 +1,6 @@
-// サービスアカウントで Google Sheets の「投票〆た」セルだけを書き換える。
-// fetch と現在時刻を引数で受け取り、I/O を差し替えて単体テストできるようにしている
-// （server-only を import しないこと）。
+// サービスアカウントでGoogle Sheetsの「投票〆た」セルだけを書き換える。
+// fetchと現在時刻を引数で受け取り、I/Oを差し替えて単体テストできるようにしている
+// （server-onlyをimportしないこと）。
 
 import {createSign} from "node:crypto";
 import {SHEET} from "@/lib/xlsx/sheets";
@@ -18,7 +18,7 @@ export type ServiceAccountKey = {
 
 type FetchLike = typeof fetch;
 
-// Google Cloud からダウンロードした鍵 JSON を検証して取り出す。
+// Google Cloudからダウンロードした鍵JSONを検証して取り出す。
 export const parseServiceAccountKey = (json: string): ServiceAccountKey => {
 	let parsed: unknown;
 	try {
@@ -46,7 +46,7 @@ export const parseServiceAccountKey = (json: string): ServiceAccountKey => {
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
-// OAuth 2.0 JWT Bearer フロー用の署名付きアサーション（RS256）を作る。
+// OAuth 2.0 JWT Bearerフロー用の署名付きアサーション（RS256）を作る。
 export const buildJwtAssertion = (
 	key: ServiceAccountKey,
 	nowSec: number,
@@ -116,7 +116,7 @@ export const createSheetsWriter = (
 		return cached.token;
 	};
 
-	// 「投票」シートを読んで対象行を特定し、その「投票〆た」セル 1 つだけを更新する。
+	// 「投票」シートを読んで対象行を特定し、その「投票〆た」セル1つだけを更新する。
 	const writeVoteClosed = async (
 		spreadsheetId: string,
 		voteKey: string,

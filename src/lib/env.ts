@@ -7,8 +7,8 @@ const num = (v: string | undefined, fallback: number): number => {
 
 const editSpreadsheetId = process.env.EDIT_SPREADSHEET_ID ?? "";
 
-// ヘッダの「スプレッドシートを開く」ボタン用 URL。
-// 書き戻し先と同じシートを開くため、編集用 ID から組み立てる。
+// ヘッダの「スプレッドシートを開く」ボタン用URL。
+// 書き戻し先と同じシートを開くため、編集用IDから組み立てる。
 const spreadsheetUrl = editSpreadsheetId
 	? `https://docs.google.com/spreadsheets/d/${editSpreadsheetId}/edit`
 	: "";

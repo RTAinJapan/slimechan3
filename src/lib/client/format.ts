@@ -2,7 +2,7 @@
 export const formatTime = (epochMs: number): string =>
 	new Date(epochMs).toLocaleTimeString("ja-JP", {hour12: false});
 
-// 予定時刻と見比べるための時計（HH:MM）。schedule に合わせて常に日本時間で表示する。
+// 予定時刻と見比べるための時計（HH:MM）。scheduleに合わせて常に日本時間で表示する。
 export const formatClock = (epochMs: number): string =>
 	new Date(epochMs).toLocaleTimeString("ja-JP", {
 		timeZone: "Asia/Tokyo",

@@ -20,7 +20,7 @@ const STATE_LABEL: Record<string, string> = {
 	HIDDEN: "非表示",
 };
 
-// 現在の結果。未〆は 1 行 1 選択肢、〆済みは 1 行にまとめる。
+// 現在の結果。未〆は1行1選択肢、〆済みは1行にまとめる。
 const Result = ({
 	progress,
 	inline,

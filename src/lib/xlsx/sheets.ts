@@ -1,5 +1,5 @@
-// 生のシート行（2 次元配列）から各シートを解析する純関数群。
-// すべて I/O を持たないため、fixture を流し込んで単体テストできる。
+// 生のシート行（2次元配列）から各シートを解析する純関数群。
+// すべてI/Oを持たないため、fixtureを流し込んで単体テストできる。
 
 import type {
 	Commentator,
@@ -82,7 +82,7 @@ const cell = (
 // 日付区切り行の判定（例: 2025/08/09, 2025-8-9）。
 const DATE_RE = /^\d{4}[/-]\d{1,2}[/-]\d{1,2}/;
 
-// 「... - {pk}」末尾から pk を取り出す（解説生の担当ゲームカテゴリ等）。
+// 「... - {pk}」末尾からpkを取り出す（解説生の担当ゲームカテゴリ等）。
 const pkFromCategory = (v: string | null | undefined): number | undefined => {
 	const t = str(v);
 	if (t === undefined) return undefined;
@@ -91,8 +91,8 @@ const pkFromCategory = (v: string | null | undefined): number | undefined => {
 };
 
 // --- schedule（背骨）---
-// ヘッダは 2 行。固定列 0..10 ＋ runner ブロック ＋ 解説ブロック。
-// runner / 解説 の列はグループ見出し行(0 行目)から動的に検出する（列追加に強い）。
+// ヘッダは2行。固定列0..10＋runnerブロック ＋ 解説ブロック。
+// runner / 解説 の列はグループ見出し行(0行目)から動的に検出する（列追加に強い）。
 
 export const parseScheduleSheet = (
 	rows: RawRow[],
@@ -176,7 +176,7 @@ export const parseScheduleSheet = (
 	return {games, trailingEvents: pendingEvents};
 };
 
-// --- バックアップ（schedule と似た列だが解説ブロックは無いことが多い）---
+// --- バックアップ（scheduleと似た列だが解説ブロックは無いことが多い）---
 export const parseBackupSheet = (rows: RawRow[]): Game[] => {
 	if (rows.length < 2) return [];
 	const groupRow = rows[0] ?? [];
@@ -184,7 +184,7 @@ export const parseBackupSheet = (rows: RawRow[]): Game[] => {
 	groupRow.forEach((c, idx) => {
 		if (/runner/i.test(str(c) ?? "")) runnerCols.push(idx);
 	});
-	// グループ行に runner 見出しが無い場合は固定の先頭 runner 列にフォールバック。
+	// グループ行にrunner見出しが無い場合は固定の先頭runner列にフォールバック。
 	const fallbackRunnerCol = 9;
 
 	const games: Game[] = [];
@@ -223,7 +223,7 @@ export const parseBackupSheet = (rows: RawRow[]): Game[] => {
 	return games;
 };
 
-// --- 投票（1 ゲームに複数 bid がありうるので配列で持つ）---
+// --- 投票（1ゲームに複数bidがありうるので配列で持つ）---
 const bidIdFromLink = (link: string | undefined): number | undefined => {
 	if (!link) return undefined;
 	const m = link.match(/\/bid\/(\d+)/);
@@ -258,7 +258,7 @@ export const parseVotingSheet = (rows: RawRow[]): Map<number, Voting[]> => {
 	return out;
 };
 
-// --- ゲームごとのメモ（ゲーム名で join）---
+// --- ゲームごとのメモ（ゲーム名でjoin）---
 // 同じゲームに担当別の行が複数ありうるので、すべて残す。
 export const parseGameMemoSheet = (rows: RawRow[]): Map<string, GameMemo[]> => {
 	const out = new Map<string, GameMemo[]>();
@@ -269,7 +269,7 @@ export const parseGameMemoSheet = (rows: RawRow[]): Map<string, GameMemo[]> => {
 		const game = cell(row, map, "ゲーム");
 		if (!game) continue;
 		const memo: GameMemo = {
-			// 1 セルに改行で複数の担当が書かれることがある。
+			// 1セルに改行で複数の担当が書かれることがある。
 			owner: cell(row, map, "担当")
 				?.split(/\s*\n\s*/)
 				.join("、"),

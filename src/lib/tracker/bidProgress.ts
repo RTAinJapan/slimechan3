@@ -1,8 +1,8 @@
 import type {BidProgress} from "@/lib/domain/types";
 
-// Tracker API v2 の bid 応答を BidProgress に変換する純粋ロジック（テスト用に分離）。
-// 取得は bids.ts が `/api/v2/bids/<id>/tree/` で行う。tree は選択式投票（bidwar）の
-// 選択肢を `options` に入れ子で返すので、1 回の取得で済む。
+// Tracker API v2のbid応答をBidProgressに変換する純粋ロジック（テスト用に分離）。
+// 取得はbids.tsが`/api/v2/bids/<id>/tree/`で行う。treeは選択式投票（bidwar）の
+// 選択肢を`options`に入れ子で返すので、1回の取得で済む。
 
 type TrackerBidOption = {name?: string; total?: number};
 
@@ -18,7 +18,7 @@ export type TrackerBidTree = {
 	options?: TrackerBidOption[];
 };
 
-/** bid の tree エンドポイントのパス（Tracker のベース URL からの相対） */
+/** bidのtreeエンドポイントのパス（TrackerのベースURLからの相対） */
 export const bidTreePath = (id: number): string => `/api/v2/bids/${id}/tree/`;
 
 export const toBidProgress = (
@@ -26,7 +26,7 @@ export const toBidProgress = (
 	bid: TrackerBidTree,
 	fetchedAt: number,
 ): BidProgress => {
-	// 選択式投票の親は istarget=false（寄付先にならず、選択肢が寄付先になる）
+	// 選択式投票の親はistarget=false（寄付先にならず、選択肢が寄付先になる）
 	const isChoice = bid.istarget === false;
 	return {
 		bidId: id,

@@ -1,4 +1,4 @@
-// NodeCG から得る「現在どのゲームか」のポインタ情報。
+// NodeCGから得る「現在どのゲームか」のポインタ情報。
 export type Pointer = {
 	currentPk: number | null;
 	nextPk: number | null;

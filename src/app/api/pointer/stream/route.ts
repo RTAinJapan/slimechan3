@@ -4,9 +4,9 @@ import type {Pointer} from "@/lib/nodecg/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// NodeCG のゲーム切り替えをポーリングなしで即時反映するための SSE。
-// 接続時に現在値を 1 回送り、以降はブリッジの変化通知をそのまま流す。
-// 20 秒ごとのコメント行で接続を維持する（アイドルタイムアウト対策）。
+// NodeCGのゲーム切り替えをポーリングなしで即時反映するためのSSE。
+// 接続時に現在値を1回送り、以降はブリッジの変化通知をそのまま流す。
+// 20秒ごとのコメント行で接続を維持する（アイドルタイムアウト対策）。
 export async function GET(req: Request) {
 	const encoder = new TextEncoder();
 
@@ -59,7 +59,7 @@ export async function GET(req: Request) {
 			"Content-Type": "text/event-stream",
 			"Cache-Control": "no-cache, no-transform",
 			Connection: "keep-alive",
-			// nginx 等のバッファリング抑止（経路に挟まった場合の保険）。
+			// nginx等のバッファリング抑止（経路に挟まった場合の保険）。
 			"X-Accel-Buffering": "no",
 		},
 	});

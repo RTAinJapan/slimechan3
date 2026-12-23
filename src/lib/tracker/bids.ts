@@ -9,8 +9,8 @@ import {
 } from "@/lib/tracker/bidProgress";
 
 // Tracker API v2（`/api/v2/bids/<id>/tree/`）から投票項目の進捗を取得する。
-// bid 単位で短時間キャッシュ（既定 7 秒）し、tracker への負荷を抑える。
-// （v1 の `/api/v1/search/` は Tracker 側で廃止済み）
+// bid単位で短時間キャッシュ（既定7秒）し、trackerへの負荷を抑える。
+// （v1の`/api/v1/search/`はTracker側で廃止済み）
 
 type Entry = {at: number; value: BidProgress | null};
 const cache = new Map<number, Entry>();
@@ -20,7 +20,7 @@ const fetchBid = async (id: number): Promise<BidProgress | null> => {
 		cache: "no-store",
 		headers: {Accept: "application/json"},
 	});
-	// 存在しない（または非公開の）bid は null としてキャッシュする
+	// 存在しない（または非公開の）bidはnullとしてキャッシュする
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`tracker ${res.status}`);
 	return toBidProgress(id, (await res.json()) as TrackerBidTree, Date.now());

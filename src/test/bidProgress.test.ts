@@ -7,7 +7,7 @@ import {
 	type TrackerBidTree,
 } from "@/lib/tracker/bidProgress";
 
-// Tracker API v2 の実応答（/api/v2/bids/<id>/tree/）を保存したもの
+// Tracker API v2の実応答（/api/v2/bids/<id>/tree/）を保存したもの
 const fixture = (id: number): TrackerBidTree =>
 	JSON.parse(
 		readFileSync(

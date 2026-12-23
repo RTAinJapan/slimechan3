@@ -39,7 +39,7 @@ const People = ({people}: {people: Commentator[]}) => (
 	</Stack>
 );
 
-// 1 ゲーム分の手元資料。見出し列と内容列の 2 列にそろえ、枠は使わない。
+// 1ゲーム分の手元資料。見出し列と内容列の2列にそろえ、枠は使わない。
 // 並びは タイマー → 投票 → 走者/解説 → メモ。
 export const GameSheet = ({
 	game,
@@ -109,7 +109,7 @@ export const GameSheet = ({
 		memos.length > 0,
 		<Stack spacing={1.5}>
 			{memos.map((memo, i) => (
-				// 1 行を 40 字程度に抑え、長いメモでも行を見失わないようにする。
+				// 1行を40字程度に抑え、長いメモでも行を見失わないようにする。
 				<Box key={i} sx={{maxWidth: "42em"}}>
 					{/* 自分宛てかを先に判断できるよう、担当を先頭に置く。 */}
 					{memo.owner && <Typography fontWeight={700}>{memo.owner}</Typography>}

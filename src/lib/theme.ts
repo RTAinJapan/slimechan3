@@ -1,7 +1,7 @@
 import {createTheme, type Theme} from "@mui/material/styles";
 
-// 本文: 読み違えにくさを目的に設計された UD 書体。配信 PC の環境に左右されないよう
-// 同梱する（layout.tsx で読み込む）。後ろは読み込み完了までの代替。
+// 本文: 読み違えにくさを目的に設計されたUD書体。配信PCの環境に左右されないよう
+// 同梱する（layout.tsxで読み込む）。後ろは読み込み完了までの代替。
 const fontFamily = [
 	'"BIZ UDPGothic"',
 	'"Hiragino Sans"',
@@ -15,9 +15,9 @@ export const NUMERIC_FONT = `"B612",${fontFamily}`;
 
 export type ThemeMode = "light" | "dark";
 
-// 面は 2 枚だけ: default = 進行表（左）、paper = 手元の資料（右）。
-// 平常時に色が付くのは「今」（primary）の 1 か所だけにする。ほかは無彩色の濃淡と
-// 文字の大きさで区別し、warning / error は異常時にだけ使う。
+// 面は2枚だけ: default = 進行表（左）、paper = 手元の資料（右）。
+// 平常時に色が付くのは「今」（primary）の1か所だけにする。ほかは無彩色の濃淡と
+// 文字の大きさで区別し、warning / errorは異常時にだけ使う。
 export const makeTheme = (mode: ThemeMode): Theme =>
 	createTheme({
 		palette:
@@ -39,9 +39,9 @@ export const makeTheme = (mode: ThemeMode): Theme =>
 		typography: {fontFamily},
 		shape: {borderRadius: 4},
 		components: {
-			// ダークテーマで Paper に重なる明度オーバーレイを消し、指定した面の色を保つ。
+			// ダークテーマでPaperに重なる明度オーバーレイを消し、指定した面の色を保つ。
 			MuiPaper: {styleOverrides: {root: {backgroundImage: "none"}}},
-			// 操作部品やリンクは primary を既定色に持つため、無彩色に戻す。
+			// 操作部品やリンクはprimaryを既定色に持つため、無彩色に戻す。
 			MuiButton: {
 				defaultProps: {color: "inherit", disableElevation: true},
 				styleOverrides: {

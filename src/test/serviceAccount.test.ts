@@ -92,7 +92,7 @@ describe("createSheetsWriter", () => {
 
 		const put = calls.filter((c) => c.init?.method === "PUT");
 		expect(put).toHaveLength(1);
-		// 3 行目（bid/2980）の F 列 = 投票〆た
+		// 3行目（bid/2980）のF列 = 投票〆た
 		expect(decodeURIComponent(put[0]!.url)).toContain("/values/'投票'!F3?");
 		expect(JSON.parse(String(put[0]!.init!.body))).toEqual({
 			values: [["TRUE"]],

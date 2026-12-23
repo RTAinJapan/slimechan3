@@ -1,4 +1,4 @@
-// ワークブック（xlsx バイナリ）を、シートごとの生 2 次元配列へ変換する。
+// ワークブック（xlsxバイナリ）を、シートごとの生2次元配列へ変換する。
 
 import * as XLSX from "xlsx";
 import type {RawRow, RawWorkbook} from "./sheets";

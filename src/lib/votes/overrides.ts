@@ -6,7 +6,7 @@ import type {VoteOverrides} from "@/lib/domain/types";
 import {env} from "@/lib/env";
 
 // 投票〆トグルのアプリ側状態（key -> closed）。
-// スプレッドシートには書き戻せないため、サーバーで JSON ファイルに永続化する。
+// スプレッドシートには書き戻せないため、サーバーでJSONファイルに永続化する。
 let cache: VoteOverrides | null = null;
 let loading: Promise<VoteOverrides> | null = null;
 

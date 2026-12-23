@@ -22,6 +22,9 @@ export const env = {
 	trackerApiBase: (
 		process.env.TRACKER_API_BASE ?? "https://tracker.rtain.jp"
 	).replace(/\/$/, ""),
+	// 投票〆をTrackerへ反映するためのユーザー。クライアントへは一切渡さない。
+	trackerUser: process.env.TRACKER_USER ?? "",
+	trackerPassword: process.env.TRACKER_PASSWORD ?? "",
 	bidCacheMs: num(process.env.BID_CACHE_MS, 7000),
 	voteOverrideFile:
 		process.env.VOTE_OVERRIDE_FILE ??

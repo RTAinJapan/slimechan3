@@ -10,3 +10,7 @@ export const countOpenVotes = (
 	game: Game,
 	overrides: VoteOverrides | undefined,
 ): number => game.votings.filter((v) => !isVoteClosed(v, overrides)).length;
+
+// 投票〆のキーに対応するTrackerのbid idを、シートに載っている投票から探す。
+export const findVoteBidId = (games: Game[], key: string): number | undefined =>
+	games.flatMap((g) => g.votings).find((v) => v.key === key)?.bidId;

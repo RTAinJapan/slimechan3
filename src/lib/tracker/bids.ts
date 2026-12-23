@@ -15,6 +15,11 @@ import {
 type Entry = {at: number; value: BidProgress | null};
 const cache = new Map<number, Entry>();
 
+/** 次の取得でTrackerから取り直すよう、キャッシュを捨てる */
+export const forgetBidProgress = (id: number): void => {
+	cache.delete(id);
+};
+
 const fetchBid = async (id: number): Promise<BidProgress | null> => {
 	const res = await fetch(`${env.trackerApiBase}${bidTreePath(id)}`, {
 		cache: "no-store",

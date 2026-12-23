@@ -115,11 +115,12 @@ export default function Home() {
 		}
 		return ids;
 	}, [trio]);
-	const {data: bidProgress} = useBidProgress(bidIds);
+	const {data: bidProgress, mutate: refreshBidProgress} =
+		useBidProgress(bidIds);
 
 	// 投票〆トグル。ローカルに即時反映し、サーバーへ送る。サーバーは表示用の状態を
-	// 保存したうえで、スプレッドシートの「投票〆た」セルだけを書き戻す
-	// （サービスアカウント）。書き戻しに失敗した場合のみ警告を出す。
+	// 保存したうえで、スプレッドシートの「投票〆た」セルへの書き戻しと、Trackerの
+	// 受付状態の切り替えを行う（それぞれ設定時のみ）。失敗した場合のみ警告を出す。
 	const {data: voteOverrides, mutate: mutateOverrides} = useVoteOverrides();
 	const [syncMsg, setSyncMsg] = useState<string | null>(null);
 	const onToggleClose = useCallback(
@@ -137,15 +138,25 @@ export default function Home() {
 					const body = (await res.json()) as {
 						sync?: "ok" | "disabled" | "error";
 						syncError?: string;
+						tracker?: "ok" | "disabled" | "error";
+						trackerError?: string;
 						error?: string;
 					};
 					if (!res.ok) {
 						setSyncMsg(
 							`投票〆を保存できませんでした: ${body.error ?? res.status}`,
 						);
-					} else if (body.sync === "error") {
-						setSyncMsg(`スプレッドシート書き戻し失敗: ${body.syncError ?? ""}`);
+						return;
 					}
+					const failures = [
+						body.tracker === "error" &&
+							`Trackerの投票を${closed ? "〆られませんでした" : "再開できませんでした"}: ${body.trackerError ?? ""}`,
+						body.sync === "error" &&
+							`スプレッドシート書き戻し失敗: ${body.syncError ?? ""}`,
+					].filter(Boolean);
+					if (failures.length) setSyncMsg(failures.join("\n"));
+					// 受付状態の表示をすぐに更新する。
+					if (body.tracker !== "disabled") void refreshBidProgress();
 				} catch {
 					setSyncMsg(
 						"投票〆を保存できませんでした（サーバーに接続できません）",
@@ -153,7 +164,7 @@ export default function Home() {
 				}
 			})();
 		},
-		[mutateOverrides],
+		[mutateOverrides, refreshBidProgress],
 	);
 
 	const voting = {
@@ -323,7 +334,11 @@ export default function Home() {
 				onClose={() => setSyncMsg(null)}
 				anchorOrigin={{vertical: "bottom", horizontal: "center"}}
 			>
-				<Alert severity='warning' onClose={() => setSyncMsg(null)}>
+				<Alert
+					severity='warning'
+					onClose={() => setSyncMsg(null)}
+					sx={{whiteSpace: "pre-wrap"}}
+				>
 					{syncMsg}
 				</Alert>
 			</Snackbar>

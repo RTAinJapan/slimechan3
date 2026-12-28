@@ -59,7 +59,13 @@ const apply = (name: string, run: RunLike) => {
 
 const declare = (name: string) => {
 	if (!socket) return;
-	socket.emit("joinRoom", `replicant:${env.nodecgBundle}:${name}`);
+	// NodeCG 2.xはackを無条件に呼ぶため、省略するとNodeCG側で
+	// 「cb is not a function」の未処理例外がログに出る。
+	socket.emit(
+		"joinRoom",
+		`replicant:${env.nodecgBundle}:${name}`,
+		() => undefined,
+	);
 	socket.emit(
 		"replicant:declare",
 		{name, namespace: env.nodecgBundle, opts: {}},
